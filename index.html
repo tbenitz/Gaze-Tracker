@@ -78,6 +78,7 @@
         <div class="sub">Keep your head fairly steady, sit centered in front of the webcam, and look at the center of each target until it moves. No target clicking is required during calibration.</div>
         <div class="actions">
           <button id="startBtn" type="button">Start camera + tracking</button>
+          <button id="cameraTestBtn" type="button" class="secondary">Test camera only</button>
           <button id="calibrateBtn" type="button" class="secondary" disabled>Calibrate gaze</button>
           <button id="testBtn" type="button" class="secondary" disabled>Test accuracy</button>
           <button id="stopBtn" type="button" class="danger" disabled>Stop tracker</button>
@@ -181,7 +182,7 @@
     'use strict';
     const $ = (id) => document.getElementById(id);
     const ui = {
-      startBtn:$('startBtn'), calibrateBtn:$('calibrateBtn'), testBtn:$('testBtn'), stopBtn:$('stopBtn'), clearBtn:$('clearBtn'),
+      startBtn:$('startBtn'), cameraTestBtn:$('cameraTestBtn'), calibrateBtn:$('calibrateBtn'), testBtn:$('testBtn'), stopBtn:$('stopBtn'), clearBtn:$('clearBtn'),
       statusDot:$('statusDot'), statusText:$('statusText'), trackStat:$('trackStat'), calStat:$('calStat'), accStat:$('accStat'),
       securityNotice:$('securityNotice'), calDensity:$('calDensity'), holdTime:$('holdTime'), holdLabel:$('holdLabel'), smoothRange:$('smoothRange'), smoothLabel:$('smoothLabel'),
       showGaze:$('showGaze'), showVideo:$('showVideo'), gazeDot:$('gazeDot'), overlay:$('overlay'), overlayTitle:$('overlayTitle'), overlayText:$('overlayText'),
@@ -211,6 +212,7 @@
     function setStatus(text, live=false){ ui.statusText.textContent=text; ui.statusDot.classList.toggle('live',live); }
     function setButtons(){
       ui.startBtn.disabled = trackerStarted || busy;
+      ui.cameraTestBtn.disabled = trackerStarted || busy;
       ui.calibrateBtn.disabled = !trackerStarted || busy;
       ui.testBtn.disabled = !trackerStarted || !calibrated || busy;
       ui.stopBtn.disabled = !trackerStarted || busy;
@@ -232,8 +234,21 @@
       try { webgazer.saveDataAcrossSessions(true); } catch(e) {}
       try { webgazer.applyKalmanFilter(true); } catch(e) {}
       try { webgazer.setRegression('ridge'); } catch(e) {}
-      try { webgazer.setCameraConstraints({width:{ideal:640},height:{ideal:480},facingMode:'user'}); } catch(e) {}
-      try { webgazer.setVideoViewerSize(240,180); } catch(e) {}
+      // WebGazer 3.5.3 begin() passes params.camConstraints directly to getUserMedia().
+      // Keep this as a full MediaStreamConstraints object. Calling setCameraConstraints()
+      // before begin() would replace it with only the inner video constraints and Chrome
+      // would reject it with: At least one of audio and video must be requested.
+      webgazer.params.camConstraints = {
+        video: {
+          width: {min:320, ideal:640, max:1280},
+          height: {min:240, ideal:480, max:720},
+          facingMode: {ideal:'user'}
+        },
+        audio: false
+      };
+      // WebGazer 3.5.3 uses the MediaPipe runtime and otherwise looks for these assets
+      // relative to the page. Point it at the official npm CDN so a single HTML file works.
+      webgazer.params.faceMeshSolutionPath = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619';
       webgazer.setGazeListener((data) => {
         if (!data || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
         latestRaw = {x:data.x,y:data.y,t:performance.now()};
@@ -252,6 +267,44 @@
       });
     }
 
+
+    function describeCameraError(err){
+      const name = err && err.name ? err.name : '';
+      const msg = err && err.message ? err.message : String(err || 'Unknown camera error');
+      if(name === 'NotAllowedError' || name === 'PermissionDeniedError') return 'Camera permission was denied. Allow camera access for this page/site, then try again. ' + msg;
+      if(name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'No usable camera was found. ' + msg;
+      if(name === 'NotReadableError' || name === 'TrackStartError') return 'The camera exists but could not be opened. Another app or tab may already be using it. ' + msg;
+      if(name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') return 'The selected camera cannot satisfy the requested settings. ' + msg;
+      if(name === 'SecurityError') return 'The browser blocked camera access for security reasons. Use HTTPS, localhost, or a trusted local file context. ' + msg;
+      return msg;
+    }
+
+    async function testCameraOnly(){
+      busy=true; setButtons(); hideNotice();
+      setStatus('Testing camera permission…');
+      try{
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('getUserMedia is not available in this browser/context.');
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video:{width:{ideal:640},height:{ideal:480},facingMode:{ideal:'user'}},
+          audio:false
+        });
+        const track = stream.getVideoTracks()[0];
+        const settings = track && track.getSettings ? track.getSettings() : {};
+        const label = track && track.label ? track.label : 'Camera';
+        stream.getTracks().forEach(t=>t.stop());
+        const size = settings.width && settings.height ? ` (${settings.width}×${settings.height})` : '';
+        setStatus('Camera test passed', true);
+        showNotice('Camera test passed: ' + label + size + '. You can now start eye tracking.');
+        announce('Camera test passed.');
+      }catch(err){
+        console.error('Camera self-test failed',err);
+        setStatus('Camera test failed');
+        showNotice('Camera test failed. ' + describeCameraError(err));
+      }finally{
+        busy=false; setButtons();
+      }
+    }
+
     async function startTracker(){
       busy=true; setButtons(); hideNotice();
       setStatus('Requesting camera permission…');
@@ -260,6 +313,7 @@
         configureWebgazer();
         await webgazer.begin();
         trackerStarted=true;
+        try { webgazer.setVideoViewerSize(240,180); } catch(e) { console.warn('Video preview resize failed',e); }
         ui.trackStat.textContent='Live';
         setStatus('Eye tracking is live',true);
         try { webgazer.showPredictionPoints(false); } catch(e) {}
@@ -270,14 +324,14 @@
         trackerStarted=false;
         ui.trackStat.textContent='Off';
         setStatus('Could not start tracker');
-        showNotice('Could not start the camera/eye tracker. Allow camera permission, make sure no policy is blocking it, and use HTTPS or localhost. ' + (err && err.message ? err.message : ''));
+        showNotice('Could not start the camera/eye tracker. ' + describeCameraError(err));
       }finally{ busy=false; setButtons(); }
     }
 
     async function stopTracker(){
       stopPractice();
       busy=true; setButtons();
-      try { if (window.webgazer) await webgazer.end(); } catch(e) { console.warn(e); }
+      try { if (window.webgazer) { try{ webgazer.stopVideo(); }catch(e){} await webgazer.end(); } } catch(e) { console.warn(e); }
       trackerStarted=false; latestRaw=null; smoothed=null; calibrated=false;
       ui.gazeDot.style.display='none'; ui.trackStat.textContent='Off'; ui.calStat.textContent='Not run';
       setStatus('Tracker stopped'); busy=false; setButtons(); announce('Eye tracking stopped.');
@@ -447,6 +501,7 @@
     }
 
     ui.startBtn.addEventListener('click',startTracker);
+    ui.cameraTestBtn.addEventListener('click',testCameraOnly);
     ui.stopBtn.addEventListener('click',stopTracker);
     ui.calibrateBtn.addEventListener('click',calibrate);
     ui.testBtn.addEventListener('click',testAccuracy);
@@ -462,7 +517,7 @@
     ui.showVideo.addEventListener('change',()=>setVideoVisible(ui.showVideo.checked));
     window.addEventListener('resize',()=>{ if(practiceActive) movePracticeTarget(); });
     window.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && ui.overlay.classList.contains('active')) cancelled=true; });
-    window.addEventListener('beforeunload',()=>{ try{ if(window.webgazer && trackerStarted) webgazer.end(); }catch(e){} });
+    window.addEventListener('beforeunload',()=>{ try{ if(window.webgazer && trackerStarted){ try{webgazer.stopVideo();}catch(e){} webgazer.end(); } }catch(e){} });
 
     checkEnvironment(); setButtons();
   })();
