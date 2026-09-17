@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Eye Gaze Calibrator</title>
+  <meta name="color-scheme" content="dark light" />
+  <style>
+    :root{
+      --bg:#07111f;--panel:#0f1d31;--panel2:#13243b;--text:#eef6ff;--muted:#9eb2c9;
+      --line:#28415d;--accent:#56c7ff;--accent2:#8ef0c4;--danger:#ff7e91;--warn:#ffd166;
+      --radius:18px;--shadow:0 18px 60px rgba(0,0,0,.28)
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:radial-gradient(circle at 15% 0%,#102b49 0,#07111f 36%,#050b14 100%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{min-height:100vh}
+    button,select,input{font:inherit}
+    button{border:0;border-radius:12px;padding:12px 16px;min-height:44px;font-weight:750;cursor:pointer;background:var(--accent);color:#04111c;transition:transform .12s ease,filter .12s ease,opacity .12s ease}
+    button:hover{filter:brightness(1.08)} button:active{transform:translateY(1px)} button:disabled{opacity:.45;cursor:not-allowed}
+    button.secondary{background:#1b314d;color:var(--text);border:1px solid var(--line)}
+    button.danger{background:#38202a;color:#ffdce3;border:1px solid #683448}
+    .app{width:min(1180px,calc(100% - 28px));margin:0 auto;padding:24px 0 48px}
+    header{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap}
+    .title h1{margin:0;font-size:clamp(1.6rem,3vw,2.4rem);letter-spacing:-.035em}.title p{margin:7px 0 0;color:var(--muted);max-width:720px;line-height:1.55}
+    .status-pill{display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(15,29,49,.8);font-size:.92rem;color:var(--muted)}
+    .status-dot{width:10px;height:10px;border-radius:50%;background:#6d7d8e;box-shadow:0 0 0 4px rgba(109,125,142,.12)}
+    .status-dot.live{background:var(--accent2);box-shadow:0 0 0 4px rgba(142,240,196,.14)}
+    .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.8fr);gap:18px}
+    .card{background:linear-gradient(180deg,rgba(18,35,57,.96),rgba(10,22,38,.96));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card-inner{padding:18px}.card h2,.card h3{margin:0 0 8px;letter-spacing:-.02em}.sub{color:var(--muted);font-size:.93rem;line-height:1.5}
+    .hero{padding:22px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .notice{margin-top:14px;padding:12px 14px;border:1px solid #4b4050;border-radius:12px;background:rgba(255,209,102,.07);color:#f6deb0;font-size:.9rem;line-height:1.45}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+    .stat{padding:13px;border-radius:13px;background:rgba(4,13,24,.52);border:1px solid #203a57}.stat span{display:block;color:var(--muted);font-size:.78rem}.stat strong{display:block;margin-top:4px;font-size:1.18rem}
+    .playground-wrap{margin-top:18px}.playground-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+    #playground{position:relative;min-height:420px;overflow:hidden;border-radius:16px;border:1px solid #2c4d6d;background:
+      linear-gradient(rgba(86,199,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(86,199,255,.045) 1px,transparent 1px),
+      radial-gradient(circle at center,rgba(24,74,110,.36),rgba(3,12,22,.7));background-size:36px 36px,36px 36px,auto}
+    .hint-center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;padding:30px;color:#8ea6bf}.hint-center strong{color:#cfeaff;font-size:1.1rem}
+    .practice-dot{position:absolute;width:54px;height:54px;border-radius:50%;border:3px solid #fff;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 12%,var(--accent) 14% 48%,rgba(86,199,255,.18) 50% 100%);box-shadow:0 0 0 10px rgba(86,199,255,.08),0 0 35px rgba(86,199,255,.35);display:none}
+    .practice-dot::after{content:"";position:absolute;inset:-12px;border:2px solid rgba(255,255,255,.25);border-radius:50%}
+    .practice-progress{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--accent2) var(--dwell,0%),transparent 0);z-index:-1;transform:scale(1.2)}
+    .side-stack{display:grid;gap:18px;align-content:start}
+    .form-row{display:grid;gap:7px;margin:14px 0}.form-row label{font-size:.86rem;color:#ccdbeb}.form-row select,.form-row input[type="range"]{width:100%}.form-row select{background:#0a1727;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+    .check{display:flex;gap:10px;align-items:center;margin:12px 0;color:#d8e7f6}.check input{width:18px;height:18px}
+    .progress-shell{height:10px;background:#091522;border-radius:99px;overflow:hidden;border:1px solid #203650}.progress-bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s ease}
+    .metric{margin-top:10px;padding:12px;border-radius:12px;background:#0a1727;border:1px solid #213a56}.metric .big{font-size:1.5rem;font-weight:800}.metric .small{color:var(--muted);font-size:.84rem;margin-top:4px;line-height:1.4}
+    .gaze-dot{position:fixed;left:0;top:0;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;pointer-events:none;z-index:999999;border:2px solid white;background:rgba(142,240,196,.55);box-shadow:0 0 0 7px rgba(142,240,196,.13),0 0 24px rgba(142,240,196,.55);display:none;transform:translate3d(-100px,-100px,0)}
+    .overlay{position:fixed;inset:0;z-index:999990;background:rgba(2,7,13,.92);backdrop-filter:blur(9px);display:none;overflow:hidden;touch-action:none}
+    .overlay.active{display:block}.overlay-top{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(650px,calc(100% - 30px));text-align:center;padding:12px 15px;background:rgba(9,21,36,.88);border:1px solid #2a4968;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+    .overlay-top strong{display:block;font-size:1.03rem}.overlay-top span{display:block;color:#afc4d9;font-size:.88rem;margin-top:3px}.overlay-progress{height:5px;margin-top:9px;border-radius:99px;background:#10243b;overflow:hidden}.overlay-progress>div{height:100%;background:var(--accent);width:0;transition:width .18s ease}
+    .cal-target{position:absolute;width:62px;height:62px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 10%,var(--accent) 12% 40%,#153e5f 42% 56%,rgba(86,199,255,.1) 58% 100%);border:2px solid rgba(255,255,255,.72);box-shadow:0 0 0 12px rgba(86,199,255,.08),0 0 45px rgba(86,199,255,.28)}
+    .cal-target::before{content:"";position:absolute;inset:-18px;border:2px dashed rgba(255,255,255,.28);border-radius:50%;animation:spin 3s linear infinite}.cal-target.sampling{box-shadow:0 0 0 16px rgba(142,240,196,.12),0 0 52px rgba(142,240,196,.42)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .cal-target .count{position:absolute;inset:0;display:grid;place-items:center;color:#04111c;font-weight:900;font-size:.8rem}
+    .overlay-cancel{position:absolute;right:18px;bottom:18px;background:#24364c;color:white;border:1px solid #3c5875}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    #webgazerVideoContainer{position:fixed!important;right:14px!important;bottom:14px!important;left:auto!important;top:auto!important;z-index:999980!important;border-radius:14px!important;overflow:hidden!important;border:2px solid #335c7c!important;box-shadow:0 12px 40px rgba(0,0,0,.42)!important}
+    #webgazerVideoFeed{transform:scaleX(-1)!important}
+    @media(max-width:880px){.grid{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr 1fr}}
+    @media(max-width:620px){.app{width:min(100% - 18px,1180px);padding-top:14px}.hero,.card-inner{padding:14px}.side-stack{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.actions button{flex:1 1 140px}#playground{min-height:360px}.cal-target{width:54px;height:54px}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title">
+        <h1>Eye Gaze Calibrator</h1>
+        <p>Use a normal webcam to estimate where you are looking. Calibrate by holding your eyes on targets around the screen, then practice with gaze-controlled dots.</p>
+      </div>
+      <div class="status-pill"><span id="statusDot" class="status-dot"></span><span id="statusText">Tracker not started</span></div>
+    </header>
+
+    <div class="grid">
+      <main class="card hero">
+        <h2>1. Start the tracker, then calibrate</h2>
+        <div class="sub">Keep your head fairly steady, sit centered in front of the webcam, and look at the center of each target until it moves. No target clicking is required during calibration.</div>
+        <div class="actions">
+          <button id="startBtn" type="button">Start camera + tracking</button>
+          <button id="calibrateBtn" type="button" class="secondary" disabled>Calibrate gaze</button>
+          <button id="testBtn" type="button" class="secondary" disabled>Test accuracy</button>
+          <button id="stopBtn" type="button" class="danger" disabled>Stop tracker</button>
+        </div>
+        <div id="securityNotice" class="notice" hidden></div>
+
+        <div class="stats" aria-live="polite">
+          <div class="stat"><span>Tracking</span><strong id="trackStat">Off</strong></div>
+          <div class="stat"><span>Calibration</span><strong id="calStat">Not run</strong></div>
+          <div class="stat"><span>Latest test</span><strong id="accStat">—</strong></div>
+        </div>
+
+        <div class="playground-wrap">
+          <div class="playground-head">
+            <div>
+              <h3>2. Dot practice</h3>
+              <div class="sub">After calibration, stare at the active dot. When your gaze stays close enough for the dwell time, it moves automatically.</div>
+            </div>
+            <div class="actions" style="margin:0">
+              <button id="practiceBtn" type="button" disabled>Start dot practice</button>
+              <button id="practiceStopBtn" type="button" class="secondary" disabled>Stop</button>
+            </div>
+          </div>
+          <div id="playground" aria-label="Eye gaze practice area">
+            <div id="playHint" class="hint-center"><div><strong>Practice area</strong><br>Start tracking and calibrate first.</div></div>
+            <div id="practiceDot" class="practice-dot" aria-hidden="true"><div class="practice-progress"></div></div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="side-stack">
+        <section class="card"><div class="card-inner">
+          <h3>Calibration settings</h3>
+          <div class="form-row">
+            <label for="calDensity">Calibration points</label>
+            <select id="calDensity">
+              <option value="9">Quick — 9 points</option>
+              <option value="13" selected>Balanced — 13 points</option>
+              <option value="17">Dense — 17 points</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="holdTime">Hold each target: <span id="holdLabel">1.6 s</span></label>
+            <input id="holdTime" type="range" min="1000" max="2600" step="100" value="1600" />
+          </div>
+          <div class="form-row">
+            <label for="smoothRange">Extra gaze smoothing: <span id="smoothLabel">55%</span></label>
+            <input id="smoothRange" type="range" min="0" max="90" step="5" value="55" />
+          </div>
+          <label class="check"><input id="showGaze" type="checkbox" checked /> Show live gaze cursor</label>
+          <label class="check"><input id="showVideo" type="checkbox" checked /> Show webcam preview</label>
+          <button id="clearBtn" type="button" class="secondary" style="width:100%" disabled>Clear saved calibration</button>
+        </div></section>
+
+        <section class="card"><div class="card-inner">
+          <h3>Practice settings</h3>
+          <div class="form-row">
+            <label for="dwellRange">Dwell to advance: <span id="dwellLabel">900 ms</span></label>
+            <input id="dwellRange" type="range" min="400" max="2000" step="100" value="900" />
+          </div>
+          <div class="form-row">
+            <label for="radiusRange">Target tolerance: <span id="radiusLabel">90 px</span></label>
+            <input id="radiusRange" type="range" min="45" max="180" step="5" value="90" />
+          </div>
+          <div class="metric">
+            <div class="big"><span id="hitCount">0</span> hits</div>
+            <div class="small" id="practiceInfo">The active target will advance when the smoothed gaze point remains inside the tolerance circle.</div>
+          </div>
+        </div></section>
+
+        <section class="card"><div class="card-inner">
+          <h3>Accuracy</h3>
+          <div class="sub">The accuracy test shows targets at known positions and compares them with the gaze estimate.</div>
+          <div class="metric">
+            <div class="big" id="errorPx">—</div>
+            <div class="small" id="errorDetail">Run a test after calibration.</div>
+          </div>
+          <div style="margin-top:12px" class="progress-shell"><div id="qualityBar" class="progress-bar"></div></div>
+        </div></section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="gazeDot" class="gaze-dot" aria-hidden="true"></div>
+
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+    <div class="overlay-top">
+      <strong id="overlayTitle">Calibration</strong>
+      <span id="overlayText">Look at the center of the target and keep your head still.</span>
+      <div class="overlay-progress"><div id="overlayProgress"></div></div>
+    </div>
+    <div id="calTarget" class="cal-target"><div class="count" id="targetCount"></div></div>
+    <button id="cancelOverlay" type="button" class="overlay-cancel">Cancel</button>
+  </div>
+
+  <div id="liveRegion" class="sr-only" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/webgazer@3.5.3/dist/webgazer.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const ui = {
+      startBtn:$('startBtn'), calibrateBtn:$('calibrateBtn'), testBtn:$('testBtn'), stopBtn:$('stopBtn'), clearBtn:$('clearBtn'),
+      statusDot:$('statusDot'), statusText:$('statusText'), trackStat:$('trackStat'), calStat:$('calStat'), accStat:$('accStat'),
+      securityNotice:$('securityNotice'), calDensity:$('calDensity'), holdTime:$('holdTime'), holdLabel:$('holdLabel'), smoothRange:$('smoothRange'), smoothLabel:$('smoothLabel'),
+      showGaze:$('showGaze'), showVideo:$('showVideo'), gazeDot:$('gazeDot'), overlay:$('overlay'), overlayTitle:$('overlayTitle'), overlayText:$('overlayText'),
+      overlayProgress:$('overlayProgress'), calTarget:$('calTarget'), targetCount:$('targetCount'), cancelOverlay:$('cancelOverlay'),
+      testBtn2:null, errorPx:$('errorPx'), errorDetail:$('errorDetail'), qualityBar:$('qualityBar'),
+      practiceBtn:$('practiceBtn'), practiceStopBtn:$('practiceStopBtn'), playground:$('playground'), playHint:$('playHint'), practiceDot:$('practiceDot'),
+      dwellRange:$('dwellRange'), dwellLabel:$('dwellLabel'), radiusRange:$('radiusRange'), radiusLabel:$('radiusLabel'), hitCount:$('hitCount'), practiceInfo:$('practiceInfo'), liveRegion:$('liveRegion')
+    };
+
+    let trackerStarted = false;
+    let calibrated = false;
+    let busy = false;
+    let cancelled = false;
+    let latestRaw = null;
+    let smoothed = null;
+    let lastPredictionAt = 0;
+    let practiceActive = false;
+    let practiceTarget = null;
+    let dwellStart = 0;
+    let hits = 0;
+    let practiceRAF = 0;
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+
+    function announce(text){ ui.liveRegion.textContent = text; }
+    function setStatus(text, live=false){ ui.statusText.textContent=text; ui.statusDot.classList.toggle('live',live); }
+    function setButtons(){
+      ui.startBtn.disabled = trackerStarted || busy;
+      ui.calibrateBtn.disabled = !trackerStarted || busy;
+      ui.testBtn.disabled = !trackerStarted || !calibrated || busy;
+      ui.stopBtn.disabled = !trackerStarted || busy;
+      ui.clearBtn.disabled = !trackerStarted || busy;
+      ui.practiceBtn.disabled = !trackerStarted || !calibrated || busy || practiceActive;
+      ui.practiceStopBtn.disabled = !practiceActive;
+    }
+
+    function showNotice(message){ ui.securityNotice.hidden=false; ui.securityNotice.textContent=message; }
+    function hideNotice(){ ui.securityNotice.hidden=true; }
+
+    function checkEnvironment(){
+      if (!window.isSecureContext) showNotice('Camera access may be blocked from this page. For the most reliable result, open this file through HTTPS (for example GitHub Pages) or localhost.');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) showNotice('This browser does not expose webcam access to this page. Try a current Chrome, Edge, Firefox, or Safari build over HTTPS.');
+    }
+
+    function configureWebgazer(){
+      if (!window.webgazer) throw new Error('WebGazer did not load. Check the internet connection and reload this page.');
+      try { webgazer.saveDataAcrossSessions(true); } catch(e) {}
+      try { webgazer.applyKalmanFilter(true); } catch(e) {}
+      try { webgazer.setRegression('ridge'); } catch(e) {}
+      try { webgazer.setCameraConstraints({width:{ideal:640},height:{ideal:480},facingMode:'user'}); } catch(e) {}
+      try { webgazer.setVideoViewerSize(240,180); } catch(e) {}
+      webgazer.setGazeListener((data) => {
+        if (!data || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
+        latestRaw = {x:data.x,y:data.y,t:performance.now()};
+        lastPredictionAt = latestRaw.t;
+        const keep = Number(ui.smoothRange.value)/100;
+        const alpha = 1 - keep;
+        if (!smoothed) smoothed={x:data.x,y:data.y};
+        else {
+          smoothed.x += (data.x-smoothed.x)*alpha;
+          smoothed.y += (data.y-smoothed.y)*alpha;
+        }
+        if (ui.showGaze.checked && trackerStarted && !busy) {
+          ui.gazeDot.style.display='block';
+          ui.gazeDot.style.transform=`translate3d(${smoothed.x}px,${smoothed.y}px,0)`;
+        }
+      });
+    }
+
+    async function startTracker(){
+      busy=true; setButtons(); hideNotice();
+      setStatus('Requesting camera permission…');
+      ui.trackStat.textContent='Starting';
+      try{
+        configureWebgazer();
+        await webgazer.begin();
+        trackerStarted=true;
+        ui.trackStat.textContent='Live';
+        setStatus('Eye tracking is live',true);
+        try { webgazer.showPredictionPoints(false); } catch(e) {}
+        setVideoVisible(ui.showVideo.checked);
+        announce('Eye tracking started. You can calibrate now.');
+      }catch(err){
+        console.error(err);
+        trackerStarted=false;
+        ui.trackStat.textContent='Off';
+        setStatus('Could not start tracker');
+        showNotice('Could not start the camera/eye tracker. Allow camera permission, make sure no policy is blocking it, and use HTTPS or localhost. ' + (err && err.message ? err.message : ''));
+      }finally{ busy=false; setButtons(); }
+    }
+
+    async function stopTracker(){
+      stopPractice();
+      busy=true; setButtons();
+      try { if (window.webgazer) await webgazer.end(); } catch(e) { console.warn(e); }
+      trackerStarted=false; latestRaw=null; smoothed=null; calibrated=false;
+      ui.gazeDot.style.display='none'; ui.trackStat.textContent='Off'; ui.calStat.textContent='Not run';
+      setStatus('Tracker stopped'); busy=false; setButtons(); announce('Eye tracking stopped.');
+    }
+
+    function setVideoVisible(show){
+      try { if(window.webgazer) webgazer.showVideo(!!show); } catch(e) {}
+      try { if(window.webgazer) webgazer.showFaceOverlay(!!show); } catch(e) {}
+      try { if(window.webgazer) webgazer.showFaceFeedbackBox(!!show); } catch(e) {}
+      const c=document.getElementById('webgazerVideoContainer'); if(c) c.style.display=show?'block':'none';
+    }
+
+    function pointSets(n){
+      const p9=[[10,10],[50,10],[90,10],[10,50],[50,50],[90,50],[10,90],[50,90],[90,90]];
+      const p13=[[8,10],[50,8],[92,10],[10,35],[33,30],[67,30],[90,35],[8,68],[35,68],[65,68],[92,68],[18,91],[50,92],[82,91]];
+      const p17=[[7,8],[30,8],[50,8],[70,8],[93,8],[8,32],[32,30],[68,30],[92,32],[8,65],[32,66],[50,50],[68,66],[92,65],[10,92],[50,92],[90,92]];
+      return n===9?p9:n===17?p17:p13;
+    }
+
+    function viewportPoint(pair){
+      const margin=20;
+      return {
+        x:clamp(innerWidth*pair[0]/100,margin,innerWidth-margin),
+        y:clamp(innerHeight*pair[1]/100,margin,innerHeight-margin)
+      };
+    }
+
+    function placeOverlayTarget(pt){
+      ui.calTarget.style.left=pt.x+'px'; ui.calTarget.style.top=pt.y+'px';
+    }
+
+    async function calibrate(){
+      if(!trackerStarted || busy) return;
+      stopPractice();
+      busy=true; cancelled=false; setButtons();
+      try{
+        ui.overlay.classList.add('active'); document.body.style.overflow='hidden'; ui.gazeDot.style.display='none';
+        ui.overlayTitle.textContent='Calibration'; ui.overlayText.textContent='Look at the CENTER of each target. Hold your head steady; the target advances automatically.';
+        ui.calStat.textContent='Running…';
+        try { webgazer.removeMouseEventListeners(); } catch(e) {}
+        try { webgazer.clearData(); } catch(e) {}
+        calibrated=false;
+        const points=pointSets(Number(ui.calDensity.value));
+        const hold=Number(ui.holdTime.value);
+        for(let i=0;i<points.length;i++){
+          if(cancelled) throw new Error('CANCELLED');
+          const pt=viewportPoint(points[i]); placeOverlayTarget(pt);
+          ui.targetCount.textContent=`${i+1}`;
+          ui.overlayProgress.style.width=`${(i/points.length)*100}%`;
+          ui.calTarget.classList.remove('sampling');
+          await sleep(Math.min(650,Math.max(400,hold*.32)));
+          if(cancelled) throw new Error('CANCELLED');
+          ui.calTarget.classList.add('sampling');
+          const sampleMs=Math.max(650,hold-Math.min(650,Math.max(400,hold*.32)));
+          const samples=Math.max(8,Math.round(sampleMs/75));
+          const gap=sampleMs/samples;
+          for(let s=0;s<samples;s++){
+            if(cancelled) throw new Error('CANCELLED');
+            try { webgazer.recordScreenPosition(pt.x,pt.y,'click'); } catch(e) { console.warn('Calibration sample failed',e); }
+            await sleep(gap);
+          }
+        }
+        ui.overlayProgress.style.width='100%';
+        await sleep(220);
+        calibrated=true; ui.calStat.textContent='Complete';
+        setStatus('Calibrated — ready to test',true); announce('Calibration complete. You can now test accuracy or start dot practice.');
+      }catch(err){
+        if(err.message==='CANCELLED') { ui.calStat.textContent=calibrated?'Complete':'Cancelled'; setStatus('Calibration cancelled',trackerStarted); }
+        else { console.error(err); ui.calStat.textContent='Error'; showNotice('Calibration stopped because of an error: '+err.message); }
+      }finally{
+        ui.overlay.classList.remove('active'); document.body.style.overflow=''; ui.calTarget.classList.remove('sampling'); busy=false;
+        if(ui.showGaze.checked && trackerStarted) ui.gazeDot.style.display='block';
+        setButtons();
+      }
+    }
+
+    async function collectGazeAtTarget(pt,ms){
+      const vals=[]; const start=performance.now();
+      while(performance.now()-start<ms){
+        if(cancelled) throw new Error('CANCELLED');
+        if(latestRaw && performance.now()-latestRaw.t<300) vals.push({x:latestRaw.x,y:latestRaw.y});
+        await sleep(55);
+      }
+      if(!vals.length) return null;
+      const xs=vals.map(v=>v.x).sort((a,b)=>a-b), ys=vals.map(v=>v.y).sort((a,b)=>a-b);
+      const trim=Math.floor(vals.length*.15);
+      const xa=xs.slice(trim,Math.max(trim+1,xs.length-trim)), ya=ys.slice(trim,Math.max(trim+1,ys.length-trim));
+      return {x:xa.reduce((a,b)=>a+b,0)/xa.length,y:ya.reduce((a,b)=>a+b,0)/ya.length};
+    }
+
+    async function testAccuracy(){
+      if(!trackerStarted || !calibrated || busy) return;
+      stopPractice(); busy=true; cancelled=false; setButtons();
+      const testPairs=[[12,15],[50,12],[88,15],[12,82],[50,50],[88,82],[50,88]];
+      const errors=[];
+      try{
+        ui.overlay.classList.add('active'); document.body.style.overflow='hidden'; ui.gazeDot.style.display='none';
+        ui.overlayTitle.textContent='Accuracy test'; ui.overlayText.textContent='Simply look at each target. Do not click.';
+        for(let i=0;i<testPairs.length;i++){
+          if(cancelled) throw new Error('CANCELLED');
+          const pt=viewportPoint(testPairs[i]); placeOverlayTarget(pt); ui.targetCount.textContent=`${i+1}`;
+          ui.overlayProgress.style.width=`${(i/testPairs.length)*100}%`; ui.calTarget.classList.remove('sampling');
+          await sleep(650); ui.calTarget.classList.add('sampling');
+          const pred=await collectGazeAtTarget(pt,850);
+          if(pred){ errors.push(Math.hypot(pred.x-pt.x,pred.y-pt.y)); }
+        }
+        ui.overlayProgress.style.width='100%';
+        if(!errors.length) throw new Error('No gaze predictions were available during the test.');
+        const mean=errors.reduce((a,b)=>a+b,0)/errors.length;
+        const med=[...errors].sort((a,b)=>a-b)[Math.floor(errors.length/2)];
+        const diag=Math.hypot(innerWidth,innerHeight);
+        const pct=(mean/diag)*100;
+        ui.errorPx.textContent=Math.round(mean)+' px average error';
+        ui.errorDetail.textContent=`Median ${Math.round(med)} px · about ${pct.toFixed(1)}% of the screen diagonal. Lower is better.`;
+        ui.accStat.textContent=Math.round(mean)+' px';
+        const q=clamp(100-(pct*8),0,100); ui.qualityBar.style.width=q+'%';
+        setStatus('Accuracy test complete',true); announce(`Accuracy test complete. Average error ${Math.round(mean)} pixels.`);
+        await sleep(250);
+      }catch(err){
+        if(err.message!=='CANCELLED') { console.error(err); showNotice(err.message); }
+      }finally{
+        ui.overlay.classList.remove('active'); document.body.style.overflow=''; busy=false; ui.calTarget.classList.remove('sampling');
+        if(ui.showGaze.checked && trackerStarted) ui.gazeDot.style.display='block'; setButtons();
+      }
+    }
+
+    async function clearCalibration(){
+      if(!window.webgazer) return;
+      stopPractice();
+      try { webgazer.clearData(); calibrated=false; ui.calStat.textContent='Cleared'; ui.accStat.textContent='—'; ui.errorPx.textContent='—'; ui.errorDetail.textContent='Run a test after calibration.'; ui.qualityBar.style.width='0'; setStatus('Saved calibration cleared',trackerStarted); announce('Calibration data cleared.'); }
+      catch(err){ showNotice('Could not clear calibration data: '+err.message); }
+      setButtons();
+    }
+
+    function movePracticeTarget(){
+      const r=ui.playground.getBoundingClientRect(); const pad=52;
+      const x=pad+Math.random()*Math.max(1,r.width-pad*2); const y=pad+Math.random()*Math.max(1,r.height-pad*2);
+      ui.practiceDot.style.left=x+'px'; ui.practiceDot.style.top=y+'px';
+      practiceTarget={x:r.left+x,y:r.top+y}; dwellStart=0; ui.practiceDot.style.setProperty('--dwell','0%');
+    }
+
+    function practiceLoop(){
+      if(!practiceActive) return;
+      const now=performance.now();
+      if(smoothed && practiceTarget && now-lastPredictionAt<400){
+        const dist=Math.hypot(smoothed.x-practiceTarget.x,smoothed.y-practiceTarget.y);
+        const radius=Number(ui.radiusRange.value); const dwell=Number(ui.dwellRange.value);
+        if(dist<=radius){
+          if(!dwellStart) dwellStart=now;
+          const progress=clamp((now-dwellStart)/dwell,0,1); ui.practiceDot.style.setProperty('--dwell',`${progress*100}%`);
+          if(progress>=1){ hits++; ui.hitCount.textContent=hits; movePracticeTarget(); }
+        } else { dwellStart=0; ui.practiceDot.style.setProperty('--dwell','0%'); }
+      }
+      practiceRAF=requestAnimationFrame(practiceLoop);
+    }
+
+    function startPractice(){
+      if(!trackerStarted||!calibrated||practiceActive||busy) return;
+      practiceActive=true; hits=0; ui.hitCount.textContent='0'; ui.playHint.style.display='none'; ui.practiceDot.style.display='block';
+      ui.practiceInfo.textContent='Keep your gaze inside the active target until the ring fills.';
+      movePracticeTarget(); setButtons(); practiceRAF=requestAnimationFrame(practiceLoop); announce('Dot practice started.');
+    }
+    function stopPractice(){
+      if(!practiceActive) return;
+      practiceActive=false; if(practiceRAF) cancelAnimationFrame(practiceRAF); practiceRAF=0; ui.practiceDot.style.display='none'; ui.playHint.style.display='grid';
+      ui.playHint.innerHTML='<div><strong>Practice paused</strong><br>Start again whenever you are ready.</div>'; setButtons();
+    }
+
+    ui.startBtn.addEventListener('click',startTracker);
+    ui.stopBtn.addEventListener('click',stopTracker);
+    ui.calibrateBtn.addEventListener('click',calibrate);
+    ui.testBtn.addEventListener('click',testAccuracy);
+    ui.clearBtn.addEventListener('click',clearCalibration);
+    ui.practiceBtn.addEventListener('click',startPractice);
+    ui.practiceStopBtn.addEventListener('click',stopPractice);
+    ui.cancelOverlay.addEventListener('click',()=>{cancelled=true;});
+    ui.holdTime.addEventListener('input',()=>ui.holdLabel.textContent=(Number(ui.holdTime.value)/1000).toFixed(1)+' s');
+    ui.smoothRange.addEventListener('input',()=>ui.smoothLabel.textContent=ui.smoothRange.value+'%');
+    ui.dwellRange.addEventListener('input',()=>ui.dwellLabel.textContent=ui.dwellRange.value+' ms');
+    ui.radiusRange.addEventListener('input',()=>ui.radiusLabel.textContent=ui.radiusRange.value+' px');
+    ui.showGaze.addEventListener('change',()=>{ ui.gazeDot.style.display=(ui.showGaze.checked&&trackerStarted&&!busy)?'block':'none'; });
+    ui.showVideo.addEventListener('change',()=>setVideoVisible(ui.showVideo.checked));
+    window.addEventListener('resize',()=>{ if(practiceActive) movePracticeTarget(); });
+    window.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && ui.overlay.classList.contains('active')) cancelled=true; });
+    window.addEventListener('beforeunload',()=>{ try{ if(window.webgazer && trackerStarted) webgazer.end(); }catch(e){} });
+
+    checkEnvironment(); setButtons();
+  })();
+  </script>
+</body>
+</html>
