@@ -1,0 +1,66 @@
+{
+  "source": "https://github.com/PINTO0309/gazelle-dinov3/releases/tag/weights",
+  "total_bytes": 735490075,
+  "models": [
+    {
+      "name": "deimv2_hgnetv2_pico_wholebody34_340query_n_batch_640x640.onnx",
+      "size": 6249268,
+      "sha256": "be78f348942c63b51837944a041735eebf4b63192493fd5460528098586ef8c1",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/deimv2_hgnetv2_pico_wholebody34_340query_n_batch_640x640.onnx"
+    },
+    {
+      "name": "gazelle_dinov3_vitb16_inout_1x3x640x640_1xNx4.onnx",
+      "size": 356529151,
+      "sha256": "0c74bf42eb4e591da9f1c600b77aafe7e8bc3329c4594602f63cadea03ac2ff3",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_dinov3_vitb16_inout_1x3x640x640_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_dinov3_vits16plus_inout_1x3x640x640_1xNx4.onnx",
+      "size": 128303210,
+      "sha256": "aacb80b1b13becdc2f69654e0eb1a2d361e1155bc01dd7bdc5a96f8277546f23",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_dinov3_vits16plus_inout_1x3x640x640_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_dinov3_vits16_inout_1x3x640x640_1xNx4.onnx",
+      "size": 99917260,
+      "sha256": "503a290f23cbfa75631b388d03bd0edf59c10b2a96df1d5958d603ce50eb588a",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_dinov3_vits16_inout_1x3x640x640_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_dinov3_vit_tinyplus_inout_1x3x640x640_1xNx4.onnx",
+      "size": 52117160,
+      "sha256": "96e2e355701ba00700991fe4adc133d1d4d223cd4f78574911272b09e44619c8",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_dinov3_vit_tinyplus_inout_1x3x640x640_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_dinov3_vit_tiny_inout_1x3x640x640_1xNx4.onnx",
+      "size": 35299496,
+      "sha256": "9f817ac801a4cf2844567d1298ca61d17cfe3389c78c32868d05a1376d57a0a3",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_dinov3_vit_tiny_inout_1x3x640x640_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_hgnetv2_atto_inout_distill_1x3x320x320_1xNx4.onnx",
+      "size": 12188127,
+      "sha256": "303959a9eb7e775aa63fbaa89f586cb9f6fdcdec664305046ae1e15daf752809",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_hgnetv2_atto_inout_distill_1x3x320x320_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_hgnetv2_femto_inout_distill_1x3x416x416_1xNx4.onnx",
+      "size": 13369407,
+      "sha256": "ce82398c1727a65fd0c656d865f58538fe4aefe1591149de414e993485bd890d",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_hgnetv2_femto_inout_distill_1x3x416x416_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_hgnetv2_n_inout_distill_1x3x640x640_1xNx4.onnx",
+      "size": 15758498,
+      "sha256": "aa4b6d1510ae586753aee0063afea72fa30a06ea6733e795d25ec99017835e7f",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_hgnetv2_n_inout_distill_1x3x640x640_1xNx4.onnx"
+    },
+    {
+      "name": "gazelle_hgnetv2_pico_inout_distill_1x3x640x640_1xNx4.onnx",
+      "size": 15758498,
+      "sha256": "05cead01802cc6538f4b36477494da4820cab8dc1394318498c6778dc1c02ec0",
+      "url": "https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/gazelle_hgnetv2_pico_inout_distill_1x3x640x640_1xNx4.onnx"
+    }
+  ]
+}

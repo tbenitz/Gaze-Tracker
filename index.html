@@ -1,526 +1,183 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Eye Gaze Calibrator</title>
-  <meta name="color-scheme" content="dark light" />
-  <style>
-    :root{
-      --bg:#07111f;--panel:#0f1d31;--panel2:#13243b;--text:#eef6ff;--muted:#9eb2c9;
-      --line:#28415d;--accent:#56c7ff;--accent2:#8ef0c4;--danger:#ff7e91;--warn:#ffd166;
-      --radius:18px;--shadow:0 18px 60px rgba(0,0,0,.28)
-    }
-    *{box-sizing:border-box}
-    html,body{margin:0;min-height:100%;background:radial-gradient(circle at 15% 0%,#102b49 0,#07111f 36%,#050b14 100%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    body{min-height:100vh}
-    button,select,input{font:inherit}
-    button{border:0;border-radius:12px;padding:12px 16px;min-height:44px;font-weight:750;cursor:pointer;background:var(--accent);color:#04111c;transition:transform .12s ease,filter .12s ease,opacity .12s ease}
-    button:hover{filter:brightness(1.08)} button:active{transform:translateY(1px)} button:disabled{opacity:.45;cursor:not-allowed}
-    button.secondary{background:#1b314d;color:var(--text);border:1px solid var(--line)}
-    button.danger{background:#38202a;color:#ffdce3;border:1px solid #683448}
-    .app{width:min(1180px,calc(100% - 28px));margin:0 auto;padding:24px 0 48px}
-    header{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap}
-    .title h1{margin:0;font-size:clamp(1.6rem,3vw,2.4rem);letter-spacing:-.035em}.title p{margin:7px 0 0;color:var(--muted);max-width:720px;line-height:1.55}
-    .status-pill{display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(15,29,49,.8);font-size:.92rem;color:var(--muted)}
-    .status-dot{width:10px;height:10px;border-radius:50%;background:#6d7d8e;box-shadow:0 0 0 4px rgba(109,125,142,.12)}
-    .status-dot.live{background:var(--accent2);box-shadow:0 0 0 4px rgba(142,240,196,.14)}
-    .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.8fr);gap:18px}
-    .card{background:linear-gradient(180deg,rgba(18,35,57,.96),rgba(10,22,38,.96));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
-    .card-inner{padding:18px}.card h2,.card h3{margin:0 0 8px;letter-spacing:-.02em}.sub{color:var(--muted);font-size:.93rem;line-height:1.5}
-    .hero{padding:22px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-    .notice{margin-top:14px;padding:12px 14px;border:1px solid #4b4050;border-radius:12px;background:rgba(255,209,102,.07);color:#f6deb0;font-size:.9rem;line-height:1.45}
-    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
-    .stat{padding:13px;border-radius:13px;background:rgba(4,13,24,.52);border:1px solid #203a57}.stat span{display:block;color:var(--muted);font-size:.78rem}.stat strong{display:block;margin-top:4px;font-size:1.18rem}
-    .playground-wrap{margin-top:18px}.playground-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
-    #playground{position:relative;min-height:420px;overflow:hidden;border-radius:16px;border:1px solid #2c4d6d;background:
-      linear-gradient(rgba(86,199,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(86,199,255,.045) 1px,transparent 1px),
-      radial-gradient(circle at center,rgba(24,74,110,.36),rgba(3,12,22,.7));background-size:36px 36px,36px 36px,auto}
-    .hint-center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;padding:30px;color:#8ea6bf}.hint-center strong{color:#cfeaff;font-size:1.1rem}
-    .practice-dot{position:absolute;width:54px;height:54px;border-radius:50%;border:3px solid #fff;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 12%,var(--accent) 14% 48%,rgba(86,199,255,.18) 50% 100%);box-shadow:0 0 0 10px rgba(86,199,255,.08),0 0 35px rgba(86,199,255,.35);display:none}
-    .practice-dot::after{content:"";position:absolute;inset:-12px;border:2px solid rgba(255,255,255,.25);border-radius:50%}
-    .practice-progress{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--accent2) var(--dwell,0%),transparent 0);z-index:-1;transform:scale(1.2)}
-    .side-stack{display:grid;gap:18px;align-content:start}
-    .form-row{display:grid;gap:7px;margin:14px 0}.form-row label{font-size:.86rem;color:#ccdbeb}.form-row select,.form-row input[type="range"]{width:100%}.form-row select{background:#0a1727;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
-    .check{display:flex;gap:10px;align-items:center;margin:12px 0;color:#d8e7f6}.check input{width:18px;height:18px}
-    .progress-shell{height:10px;background:#091522;border-radius:99px;overflow:hidden;border:1px solid #203650}.progress-bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s ease}
-    .metric{margin-top:10px;padding:12px;border-radius:12px;background:#0a1727;border:1px solid #213a56}.metric .big{font-size:1.5rem;font-weight:800}.metric .small{color:var(--muted);font-size:.84rem;margin-top:4px;line-height:1.4}
-    .gaze-dot{position:fixed;left:0;top:0;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;pointer-events:none;z-index:999999;border:2px solid white;background:rgba(142,240,196,.55);box-shadow:0 0 0 7px rgba(142,240,196,.13),0 0 24px rgba(142,240,196,.55);display:none;transform:translate3d(-100px,-100px,0)}
-    .overlay{position:fixed;inset:0;z-index:999990;background:rgba(2,7,13,.92);backdrop-filter:blur(9px);display:none;overflow:hidden;touch-action:none}
-    .overlay.active{display:block}.overlay-top{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(650px,calc(100% - 30px));text-align:center;padding:12px 15px;background:rgba(9,21,36,.88);border:1px solid #2a4968;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
-    .overlay-top strong{display:block;font-size:1.03rem}.overlay-top span{display:block;color:#afc4d9;font-size:.88rem;margin-top:3px}.overlay-progress{height:5px;margin-top:9px;border-radius:99px;background:#10243b;overflow:hidden}.overlay-progress>div{height:100%;background:var(--accent);width:0;transition:width .18s ease}
-    .cal-target{position:absolute;width:62px;height:62px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 10%,var(--accent) 12% 40%,#153e5f 42% 56%,rgba(86,199,255,.1) 58% 100%);border:2px solid rgba(255,255,255,.72);box-shadow:0 0 0 12px rgba(86,199,255,.08),0 0 45px rgba(86,199,255,.28)}
-    .cal-target::before{content:"";position:absolute;inset:-18px;border:2px dashed rgba(255,255,255,.28);border-radius:50%;animation:spin 3s linear infinite}.cal-target.sampling{box-shadow:0 0 0 16px rgba(142,240,196,.12),0 0 52px rgba(142,240,196,.42)}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    .cal-target .count{position:absolute;inset:0;display:grid;place-items:center;color:#04111c;font-weight:900;font-size:.8rem}
-    .overlay-cancel{position:absolute;right:18px;bottom:18px;background:#24364c;color:white;border:1px solid #3c5875}
-    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-    #webgazerVideoContainer{position:fixed!important;right:14px!important;bottom:14px!important;left:auto!important;top:auto!important;z-index:999980!important;border-radius:14px!important;overflow:hidden!important;border:2px solid #335c7c!important;box-shadow:0 12px 40px rgba(0,0,0,.42)!important}
-    #webgazerVideoFeed{transform:scaleX(-1)!important}
-    @media(max-width:880px){.grid{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr 1fr}}
-    @media(max-width:620px){.app{width:min(100% - 18px,1180px);padding-top:14px}.hero,.card-inner{padding:14px}.side-stack{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.actions button{flex:1 1 140px}#playground{min-height:360px}.cal-target{width:54px;height:54px}}
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-  </style>
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GazeTrack 2.3 — Video gaze lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1317;--panel:#171d23;--line:#2d3740;--text:#e9f0f2;--sub:#a7b4bd;--mint:#78e7ba;--blue:#8ab9ff;--warn:#ffca80}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 system-ui,sans-serif;color:var(--text)}a{color:var(--mint)}button,select,input{font:inherit}button,select,.button{color:var(--text);background:#252f37;border:1px solid #3b4853;padding:9px 12px;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}button:hover:not(:disabled),.button:hover{background:#34434d}button:disabled,select:disabled,input:disabled{opacity:.48;cursor:not-allowed}.primary{background:var(--mint);border-color:var(--mint);color:#09291d;font-weight:700}.primary:hover:not(:disabled){background:#a1f4cd}.small{font-size:12px;padding:7px 10px}input[type=range]{width:100%;accent-color:var(--mint);margin:8px 0}input[type=checkbox]{accent-color:var(--mint)}input[type=number]{background:#10161b;color:var(--text);border:1px solid var(--line);padding:7px;width:100%;border-radius:6px}header{border-bottom:1px solid var(--line);padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{display:flex;align-items:center;gap:11px}.logo{height:36px;width:36px;border-radius:10px;border:1px solid #48866e;display:grid;place-items:center;color:var(--mint);font-size:25px}.brand h1{font-size:18px;letter-spacing:-.5px;margin:0}.caption,small{font-size:11px;color:var(--sub)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.status{display:flex;align-items:center;font-size:12px;gap:7px}.led{width:8px;height:8px;border-radius:50%;background:#83929b}.led.ok{background:var(--mint)}.led.busy{background:var(--warn)}.led.bad{background:#f99085}nav{padding:9px 20px;border-bottom:1px solid var(--line);display:flex;gap:8px}nav button{border-color:transparent;background:transparent;color:var(--sub)}nav button.active{background:#233b32;color:var(--mint);border-color:#315648}main{max-width:1600px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}.left,.right{display:grid;gap:12px;min-width:0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}.section{padding:15px}.section h2{font-size:14px;margin:0 0 12px}.head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.head strong{font-size:13px}.fileName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.stage{height:clamp(230px,48vh,700px);min-height:230px;background:#090c0f;display:grid;place-items:center;position:relative;overflow:hidden}.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.stage canvas{pointer-events:none}.stage.marking canvas{pointer-events:auto;cursor:crosshair;touch-action:none}.stage.drag{outline:2px dashed var(--mint);outline-offset:-6px}.placeholder{position:relative;text-align:center;padding:24px;max-width:420px;color:var(--sub)}.placeholder h2{font-size:21px;color:var(--text);margin:8px 0}.transport{padding:12px 14px}.mono{font-variant-numeric:tabular-nums}.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--line);gap:1px;border-top:1px solid var(--line)}.stat{background:var(--panel);padding:13px;min-width:0}.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.field{margin:11px 0}.field label{display:flex;justify-content:space-between;gap:5px;font-size:12px;color:#d4e0e4}.field select{width:100%;margin-top:5px}.field output{color:var(--mint);font-variant-numeric:tabular-nums}.check{display:flex;gap:8px;align-items:center;font-size:12px;margin:8px 0}.note{color:var(--sub);font-size:12px;margin:8px 0;line-height:1.55}.progress{height:7px;background:#303a42;border-radius:8px;overflow:hidden;margin:10px 0}.progress div{height:100%;width:0;background:var(--mint)}.full{width:100%}.actions{display:flex;gap:8px}.actions>:first-child{flex:1}.chip{display:inline-block;border-radius:5px;background:#243d34;color:var(--mint);font-size:11px;padding:3px 7px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.meta span{background:#202a31;padding:5px 8px;border-radius:6px;color:#c4d3d8;font-size:12px}.callout{background:#242a2e;border-radius:8px;padding:11px;font-size:12px;line-height:1.55;color:#d1d9de;margin-top:10px}.warn{color:var(--warn)}.logbox{background:#0c1115;padding:12px;white-space:pre-wrap;font:11px/1.5 ui-monospace,monospace;overflow:auto;max-height:190px;min-height:85px;color:#b7c8d3;overflow-wrap:anywhere}.resultSelect{min-width:0;max-width:70%}.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}.compare h2{font-size:15px;margin:0 0 6px}.compare p{font-size:13px;color:var(--sub);line-height:1.6}.footer{padding:11px 14px;border-top:1px solid var(--line);color:var(--sub);font-size:12px}details{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-size:12px;color:#d9e5e9}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:8px 7px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--sub);font-weight:500}.selected{background:#23382f}[hidden]{display:none!important}@media(max-width:880px){main{grid-template-columns:1fr}.right{grid-template-columns:1fr 1fr}.stage{height:47vh}}@media(max-width:600px){main{padding:8px}.right,.compare{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.head{flex-wrap:wrap}.resultSelect{max-width:100%}header{padding:12px}nav{padding:8px}.stage{height:36vh}}
+dialog.modelDialog{width:min(540px,calc(100vw - 32px));border:1px solid #44535d;border-radius:16px;background:#172028;color:var(--text);padding:24px;box-shadow:0 20px 80px #0008}dialog.modelDialog::backdrop{background:#070a0ed9}dialog.modelDialog h2{font-size:20px;margin:0 0 8px}.modelFileName{overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;background:#10161b;padding:10px;border-radius:7px;color:var(--mint);margin:14px 0}.modelSteps{display:grid;gap:11px;margin:16px 0}.modelSteps>div{background:#202931;border-radius:9px;padding:12px}.modelSteps strong{display:block;margin-bottom:8px}.modelSteps .button,.modelSteps button{width:100%}.modelDialog .err{color:#ffb2a5;margin:10px 0;min-height:1em;font-size:12px}
+</style></head>
 <body>
-  <div class="app">
-    <header>
-      <div class="title">
-        <h1>Eye Gaze Calibrator</h1>
-        <p>Use a normal webcam to estimate where you are looking. Calibrate by holding your eyes on targets around the screen, then practice with gaze-controlled dots.</p>
-      </div>
-      <div class="status-pill"><span id="statusDot" class="status-dot"></span><span id="statusText">Tracker not started</span></div>
-    </header>
-
-    <div class="grid">
-      <main class="card hero">
-        <h2>1. Start the tracker, then calibrate</h2>
-        <div class="sub">Keep your head fairly steady, sit centered in front of the webcam, and look at the center of each target until it moves. No target clicking is required during calibration.</div>
-        <div class="actions">
-          <button id="startBtn" type="button">Start camera + tracking</button>
-          <button id="cameraTestBtn" type="button" class="secondary">Test camera only</button>
-          <button id="calibrateBtn" type="button" class="secondary" disabled>Calibrate gaze</button>
-          <button id="testBtn" type="button" class="secondary" disabled>Test accuracy</button>
-          <button id="stopBtn" type="button" class="danger" disabled>Stop tracker</button>
-        </div>
-        <div id="securityNotice" class="notice" hidden></div>
-
-        <div class="stats" aria-live="polite">
-          <div class="stat"><span>Tracking</span><strong id="trackStat">Off</strong></div>
-          <div class="stat"><span>Calibration</span><strong id="calStat">Not run</strong></div>
-          <div class="stat"><span>Latest test</span><strong id="accStat">—</strong></div>
-        </div>
-
-        <div class="playground-wrap">
-          <div class="playground-head">
-            <div>
-              <h3>2. Dot practice</h3>
-              <div class="sub">After calibration, stare at the active dot. When your gaze stays close enough for the dwell time, it moves automatically.</div>
-            </div>
-            <div class="actions" style="margin:0">
-              <button id="practiceBtn" type="button" disabled>Start dot practice</button>
-              <button id="practiceStopBtn" type="button" class="secondary" disabled>Stop</button>
-            </div>
-          </div>
-          <div id="playground" aria-label="Eye gaze practice area">
-            <div id="playHint" class="hint-center"><div><strong>Practice area</strong><br>Start tracking and calibrate first.</div></div>
-            <div id="practiceDot" class="practice-dot" aria-hidden="true"><div class="practice-progress"></div></div>
-          </div>
-        </div>
-      </main>
-
-      <aside class="side-stack">
-        <section class="card"><div class="card-inner">
-          <h3>Calibration settings</h3>
-          <div class="form-row">
-            <label for="calDensity">Calibration points</label>
-            <select id="calDensity">
-              <option value="9">Quick — 9 points</option>
-              <option value="13" selected>Balanced — 13 points</option>
-              <option value="17">Dense — 17 points</option>
-            </select>
-          </div>
-          <div class="form-row">
-            <label for="holdTime">Hold each target: <span id="holdLabel">1.6 s</span></label>
-            <input id="holdTime" type="range" min="1000" max="2600" step="100" value="1600" />
-          </div>
-          <div class="form-row">
-            <label for="smoothRange">Extra gaze smoothing: <span id="smoothLabel">55%</span></label>
-            <input id="smoothRange" type="range" min="0" max="90" step="5" value="55" />
-          </div>
-          <label class="check"><input id="showGaze" type="checkbox" checked /> Show live gaze cursor</label>
-          <label class="check"><input id="showVideo" type="checkbox" checked /> Show webcam preview</label>
-          <button id="clearBtn" type="button" class="secondary" style="width:100%" disabled>Clear saved calibration</button>
-        </div></section>
-
-        <section class="card"><div class="card-inner">
-          <h3>Practice settings</h3>
-          <div class="form-row">
-            <label for="dwellRange">Dwell to advance: <span id="dwellLabel">900 ms</span></label>
-            <input id="dwellRange" type="range" min="400" max="2000" step="100" value="900" />
-          </div>
-          <div class="form-row">
-            <label for="radiusRange">Target tolerance: <span id="radiusLabel">90 px</span></label>
-            <input id="radiusRange" type="range" min="45" max="180" step="5" value="90" />
-          </div>
-          <div class="metric">
-            <div class="big"><span id="hitCount">0</span> hits</div>
-            <div class="small" id="practiceInfo">The active target will advance when the smoothed gaze point remains inside the tolerance circle.</div>
-          </div>
-        </div></section>
-
-        <section class="card"><div class="card-inner">
-          <h3>Accuracy</h3>
-          <div class="sub">The accuracy test shows targets at known positions and compares them with the gaze estimate.</div>
-          <div class="metric">
-            <div class="big" id="errorPx">—</div>
-            <div class="small" id="errorDetail">Run a test after calibration.</div>
-          </div>
-          <div style="margin-top:12px" class="progress-shell"><div id="qualityBar" class="progress-bar"></div></div>
-        </div></section>
-      </aside>
-    </div>
-  </div>
-
-  <div id="gazeDot" class="gaze-dot" aria-hidden="true"></div>
-
-  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
-    <div class="overlay-top">
-      <strong id="overlayTitle">Calibration</strong>
-      <span id="overlayText">Look at the center of the target and keep your head still.</span>
-      <div class="overlay-progress"><div id="overlayProgress"></div></div>
-    </div>
-    <div id="calTarget" class="cal-target"><div class="count" id="targetCount"></div></div>
-    <button id="cancelOverlay" type="button" class="overlay-cancel">Cancel</button>
-  </div>
-
-  <div id="liveRegion" class="sr-only" aria-live="polite"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/webgazer@3.5.3/dist/webgazer.js"></script>
-  <script>
-  (() => {
-    'use strict';
-    const $ = (id) => document.getElementById(id);
-    const ui = {
-      startBtn:$('startBtn'), cameraTestBtn:$('cameraTestBtn'), calibrateBtn:$('calibrateBtn'), testBtn:$('testBtn'), stopBtn:$('stopBtn'), clearBtn:$('clearBtn'),
-      statusDot:$('statusDot'), statusText:$('statusText'), trackStat:$('trackStat'), calStat:$('calStat'), accStat:$('accStat'),
-      securityNotice:$('securityNotice'), calDensity:$('calDensity'), holdTime:$('holdTime'), holdLabel:$('holdLabel'), smoothRange:$('smoothRange'), smoothLabel:$('smoothLabel'),
-      showGaze:$('showGaze'), showVideo:$('showVideo'), gazeDot:$('gazeDot'), overlay:$('overlay'), overlayTitle:$('overlayTitle'), overlayText:$('overlayText'),
-      overlayProgress:$('overlayProgress'), calTarget:$('calTarget'), targetCount:$('targetCount'), cancelOverlay:$('cancelOverlay'),
-      testBtn2:null, errorPx:$('errorPx'), errorDetail:$('errorDetail'), qualityBar:$('qualityBar'),
-      practiceBtn:$('practiceBtn'), practiceStopBtn:$('practiceStopBtn'), playground:$('playground'), playHint:$('playHint'), practiceDot:$('practiceDot'),
-      dwellRange:$('dwellRange'), dwellLabel:$('dwellLabel'), radiusRange:$('radiusRange'), radiusLabel:$('radiusLabel'), hitCount:$('hitCount'), practiceInfo:$('practiceInfo'), liveRegion:$('liveRegion')
-    };
-
-    let trackerStarted = false;
-    let calibrated = false;
-    let busy = false;
-    let cancelled = false;
-    let latestRaw = null;
-    let smoothed = null;
-    let lastPredictionAt = 0;
-    let practiceActive = false;
-    let practiceTarget = null;
-    let dwellStart = 0;
-    let hits = 0;
-    let practiceRAF = 0;
-
-    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-    const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
-
-    function announce(text){ ui.liveRegion.textContent = text; }
-    function setStatus(text, live=false){ ui.statusText.textContent=text; ui.statusDot.classList.toggle('live',live); }
-    function setButtons(){
-      ui.startBtn.disabled = trackerStarted || busy;
-      ui.cameraTestBtn.disabled = trackerStarted || busy;
-      ui.calibrateBtn.disabled = !trackerStarted || busy;
-      ui.testBtn.disabled = !trackerStarted || !calibrated || busy;
-      ui.stopBtn.disabled = !trackerStarted || busy;
-      ui.clearBtn.disabled = !trackerStarted || busy;
-      ui.practiceBtn.disabled = !trackerStarted || !calibrated || busy || practiceActive;
-      ui.practiceStopBtn.disabled = !practiceActive;
-    }
-
-    function showNotice(message){ ui.securityNotice.hidden=false; ui.securityNotice.textContent=message; }
-    function hideNotice(){ ui.securityNotice.hidden=true; }
-
-    function checkEnvironment(){
-      if (!window.isSecureContext) showNotice('Camera access may be blocked from this page. For the most reliable result, open this file through HTTPS (for example GitHub Pages) or localhost.');
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) showNotice('This browser does not expose webcam access to this page. Try a current Chrome, Edge, Firefox, or Safari build over HTTPS.');
-    }
-
-    function configureWebgazer(){
-      if (!window.webgazer) throw new Error('WebGazer did not load. Check the internet connection and reload this page.');
-      try { webgazer.saveDataAcrossSessions(true); } catch(e) {}
-      try { webgazer.applyKalmanFilter(true); } catch(e) {}
-      try { webgazer.setRegression('ridge'); } catch(e) {}
-      // WebGazer 3.5.3 begin() passes params.camConstraints directly to getUserMedia().
-      // Keep this as a full MediaStreamConstraints object. Calling setCameraConstraints()
-      // before begin() would replace it with only the inner video constraints and Chrome
-      // would reject it with: At least one of audio and video must be requested.
-      webgazer.params.camConstraints = {
-        video: {
-          width: {min:320, ideal:640, max:1280},
-          height: {min:240, ideal:480, max:720},
-          facingMode: {ideal:'user'}
-        },
-        audio: false
-      };
-      // WebGazer 3.5.3 uses the MediaPipe runtime and otherwise looks for these assets
-      // relative to the page. Point it at the official npm CDN so a single HTML file works.
-      webgazer.params.faceMeshSolutionPath = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619';
-      webgazer.setGazeListener((data) => {
-        if (!data || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
-        latestRaw = {x:data.x,y:data.y,t:performance.now()};
-        lastPredictionAt = latestRaw.t;
-        const keep = Number(ui.smoothRange.value)/100;
-        const alpha = 1 - keep;
-        if (!smoothed) smoothed={x:data.x,y:data.y};
-        else {
-          smoothed.x += (data.x-smoothed.x)*alpha;
-          smoothed.y += (data.y-smoothed.y)*alpha;
-        }
-        if (ui.showGaze.checked && trackerStarted && !busy) {
-          ui.gazeDot.style.display='block';
-          ui.gazeDot.style.transform=`translate3d(${smoothed.x}px,${smoothed.y}px,0)`;
-        }
-      });
-    }
-
-
-    function describeCameraError(err){
-      const name = err && err.name ? err.name : '';
-      const msg = err && err.message ? err.message : String(err || 'Unknown camera error');
-      if(name === 'NotAllowedError' || name === 'PermissionDeniedError') return 'Camera permission was denied. Allow camera access for this page/site, then try again. ' + msg;
-      if(name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'No usable camera was found. ' + msg;
-      if(name === 'NotReadableError' || name === 'TrackStartError') return 'The camera exists but could not be opened. Another app or tab may already be using it. ' + msg;
-      if(name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') return 'The selected camera cannot satisfy the requested settings. ' + msg;
-      if(name === 'SecurityError') return 'The browser blocked camera access for security reasons. Use HTTPS, localhost, or a trusted local file context. ' + msg;
-      return msg;
-    }
-
-    async function testCameraOnly(){
-      busy=true; setButtons(); hideNotice();
-      setStatus('Testing camera permission…');
-      try{
-        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('getUserMedia is not available in this browser/context.');
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video:{width:{ideal:640},height:{ideal:480},facingMode:{ideal:'user'}},
-          audio:false
-        });
-        const track = stream.getVideoTracks()[0];
-        const settings = track && track.getSettings ? track.getSettings() : {};
-        const label = track && track.label ? track.label : 'Camera';
-        stream.getTracks().forEach(t=>t.stop());
-        const size = settings.width && settings.height ? ` (${settings.width}×${settings.height})` : '';
-        setStatus('Camera test passed', true);
-        showNotice('Camera test passed: ' + label + size + '. You can now start eye tracking.');
-        announce('Camera test passed.');
-      }catch(err){
-        console.error('Camera self-test failed',err);
-        setStatus('Camera test failed');
-        showNotice('Camera test failed. ' + describeCameraError(err));
-      }finally{
-        busy=false; setButtons();
-      }
-    }
-
-    async function startTracker(){
-      busy=true; setButtons(); hideNotice();
-      setStatus('Requesting camera permission…');
-      ui.trackStat.textContent='Starting';
-      try{
-        configureWebgazer();
-        await webgazer.begin();
-        trackerStarted=true;
-        try { webgazer.setVideoViewerSize(240,180); } catch(e) { console.warn('Video preview resize failed',e); }
-        ui.trackStat.textContent='Live';
-        setStatus('Eye tracking is live',true);
-        try { webgazer.showPredictionPoints(false); } catch(e) {}
-        setVideoVisible(ui.showVideo.checked);
-        announce('Eye tracking started. You can calibrate now.');
-      }catch(err){
-        console.error(err);
-        trackerStarted=false;
-        ui.trackStat.textContent='Off';
-        setStatus('Could not start tracker');
-        showNotice('Could not start the camera/eye tracker. ' + describeCameraError(err));
-      }finally{ busy=false; setButtons(); }
-    }
-
-    async function stopTracker(){
-      stopPractice();
-      busy=true; setButtons();
-      try { if (window.webgazer) { try{ webgazer.stopVideo(); }catch(e){} await webgazer.end(); } } catch(e) { console.warn(e); }
-      trackerStarted=false; latestRaw=null; smoothed=null; calibrated=false;
-      ui.gazeDot.style.display='none'; ui.trackStat.textContent='Off'; ui.calStat.textContent='Not run';
-      setStatus('Tracker stopped'); busy=false; setButtons(); announce('Eye tracking stopped.');
-    }
-
-    function setVideoVisible(show){
-      try { if(window.webgazer) webgazer.showVideo(!!show); } catch(e) {}
-      try { if(window.webgazer) webgazer.showFaceOverlay(!!show); } catch(e) {}
-      try { if(window.webgazer) webgazer.showFaceFeedbackBox(!!show); } catch(e) {}
-      const c=document.getElementById('webgazerVideoContainer'); if(c) c.style.display=show?'block':'none';
-    }
-
-    function pointSets(n){
-      const p9=[[10,10],[50,10],[90,10],[10,50],[50,50],[90,50],[10,90],[50,90],[90,90]];
-      const p13=[[8,10],[50,8],[92,10],[10,35],[33,30],[67,30],[90,35],[8,68],[35,68],[65,68],[92,68],[18,91],[50,92],[82,91]];
-      const p17=[[7,8],[30,8],[50,8],[70,8],[93,8],[8,32],[32,30],[68,30],[92,32],[8,65],[32,66],[50,50],[68,66],[92,65],[10,92],[50,92],[90,92]];
-      return n===9?p9:n===17?p17:p13;
-    }
-
-    function viewportPoint(pair){
-      const margin=20;
-      return {
-        x:clamp(innerWidth*pair[0]/100,margin,innerWidth-margin),
-        y:clamp(innerHeight*pair[1]/100,margin,innerHeight-margin)
-      };
-    }
-
-    function placeOverlayTarget(pt){
-      ui.calTarget.style.left=pt.x+'px'; ui.calTarget.style.top=pt.y+'px';
-    }
-
-    async function calibrate(){
-      if(!trackerStarted || busy) return;
-      stopPractice();
-      busy=true; cancelled=false; setButtons();
-      try{
-        ui.overlay.classList.add('active'); document.body.style.overflow='hidden'; ui.gazeDot.style.display='none';
-        ui.overlayTitle.textContent='Calibration'; ui.overlayText.textContent='Look at the CENTER of each target. Hold your head steady; the target advances automatically.';
-        ui.calStat.textContent='Running…';
-        try { webgazer.removeMouseEventListeners(); } catch(e) {}
-        try { webgazer.clearData(); } catch(e) {}
-        calibrated=false;
-        const points=pointSets(Number(ui.calDensity.value));
-        const hold=Number(ui.holdTime.value);
-        for(let i=0;i<points.length;i++){
-          if(cancelled) throw new Error('CANCELLED');
-          const pt=viewportPoint(points[i]); placeOverlayTarget(pt);
-          ui.targetCount.textContent=`${i+1}`;
-          ui.overlayProgress.style.width=`${(i/points.length)*100}%`;
-          ui.calTarget.classList.remove('sampling');
-          await sleep(Math.min(650,Math.max(400,hold*.32)));
-          if(cancelled) throw new Error('CANCELLED');
-          ui.calTarget.classList.add('sampling');
-          const sampleMs=Math.max(650,hold-Math.min(650,Math.max(400,hold*.32)));
-          const samples=Math.max(8,Math.round(sampleMs/75));
-          const gap=sampleMs/samples;
-          for(let s=0;s<samples;s++){
-            if(cancelled) throw new Error('CANCELLED');
-            try { webgazer.recordScreenPosition(pt.x,pt.y,'click'); } catch(e) { console.warn('Calibration sample failed',e); }
-            await sleep(gap);
-          }
-        }
-        ui.overlayProgress.style.width='100%';
-        await sleep(220);
-        calibrated=true; ui.calStat.textContent='Complete';
-        setStatus('Calibrated — ready to test',true); announce('Calibration complete. You can now test accuracy or start dot practice.');
-      }catch(err){
-        if(err.message==='CANCELLED') { ui.calStat.textContent=calibrated?'Complete':'Cancelled'; setStatus('Calibration cancelled',trackerStarted); }
-        else { console.error(err); ui.calStat.textContent='Error'; showNotice('Calibration stopped because of an error: '+err.message); }
-      }finally{
-        ui.overlay.classList.remove('active'); document.body.style.overflow=''; ui.calTarget.classList.remove('sampling'); busy=false;
-        if(ui.showGaze.checked && trackerStarted) ui.gazeDot.style.display='block';
-        setButtons();
-      }
-    }
-
-    async function collectGazeAtTarget(pt,ms){
-      const vals=[]; const start=performance.now();
-      while(performance.now()-start<ms){
-        if(cancelled) throw new Error('CANCELLED');
-        if(latestRaw && performance.now()-latestRaw.t<300) vals.push({x:latestRaw.x,y:latestRaw.y});
-        await sleep(55);
-      }
-      if(!vals.length) return null;
-      const xs=vals.map(v=>v.x).sort((a,b)=>a-b), ys=vals.map(v=>v.y).sort((a,b)=>a-b);
-      const trim=Math.floor(vals.length*.15);
-      const xa=xs.slice(trim,Math.max(trim+1,xs.length-trim)), ya=ys.slice(trim,Math.max(trim+1,ys.length-trim));
-      return {x:xa.reduce((a,b)=>a+b,0)/xa.length,y:ya.reduce((a,b)=>a+b,0)/ya.length};
-    }
-
-    async function testAccuracy(){
-      if(!trackerStarted || !calibrated || busy) return;
-      stopPractice(); busy=true; cancelled=false; setButtons();
-      const testPairs=[[12,15],[50,12],[88,15],[12,82],[50,50],[88,82],[50,88]];
-      const errors=[];
-      try{
-        ui.overlay.classList.add('active'); document.body.style.overflow='hidden'; ui.gazeDot.style.display='none';
-        ui.overlayTitle.textContent='Accuracy test'; ui.overlayText.textContent='Simply look at each target. Do not click.';
-        for(let i=0;i<testPairs.length;i++){
-          if(cancelled) throw new Error('CANCELLED');
-          const pt=viewportPoint(testPairs[i]); placeOverlayTarget(pt); ui.targetCount.textContent=`${i+1}`;
-          ui.overlayProgress.style.width=`${(i/testPairs.length)*100}%`; ui.calTarget.classList.remove('sampling');
-          await sleep(650); ui.calTarget.classList.add('sampling');
-          const pred=await collectGazeAtTarget(pt,850);
-          if(pred){ errors.push(Math.hypot(pred.x-pt.x,pred.y-pt.y)); }
-        }
-        ui.overlayProgress.style.width='100%';
-        if(!errors.length) throw new Error('No gaze predictions were available during the test.');
-        const mean=errors.reduce((a,b)=>a+b,0)/errors.length;
-        const med=[...errors].sort((a,b)=>a-b)[Math.floor(errors.length/2)];
-        const diag=Math.hypot(innerWidth,innerHeight);
-        const pct=(mean/diag)*100;
-        ui.errorPx.textContent=Math.round(mean)+' px average error';
-        ui.errorDetail.textContent=`Median ${Math.round(med)} px · about ${pct.toFixed(1)}% of the screen diagonal. Lower is better.`;
-        ui.accStat.textContent=Math.round(mean)+' px';
-        const q=clamp(100-(pct*8),0,100); ui.qualityBar.style.width=q+'%';
-        setStatus('Accuracy test complete',true); announce(`Accuracy test complete. Average error ${Math.round(mean)} pixels.`);
-        await sleep(250);
-      }catch(err){
-        if(err.message!=='CANCELLED') { console.error(err); showNotice(err.message); }
-      }finally{
-        ui.overlay.classList.remove('active'); document.body.style.overflow=''; busy=false; ui.calTarget.classList.remove('sampling');
-        if(ui.showGaze.checked && trackerStarted) ui.gazeDot.style.display='block'; setButtons();
-      }
-    }
-
-    async function clearCalibration(){
-      if(!window.webgazer) return;
-      stopPractice();
-      try { webgazer.clearData(); calibrated=false; ui.calStat.textContent='Cleared'; ui.accStat.textContent='—'; ui.errorPx.textContent='—'; ui.errorDetail.textContent='Run a test after calibration.'; ui.qualityBar.style.width='0'; setStatus('Saved calibration cleared',trackerStarted); announce('Calibration data cleared.'); }
-      catch(err){ showNotice('Could not clear calibration data: '+err.message); }
-      setButtons();
-    }
-
-    function movePracticeTarget(){
-      const r=ui.playground.getBoundingClientRect(); const pad=52;
-      const x=pad+Math.random()*Math.max(1,r.width-pad*2); const y=pad+Math.random()*Math.max(1,r.height-pad*2);
-      ui.practiceDot.style.left=x+'px'; ui.practiceDot.style.top=y+'px';
-      practiceTarget={x:r.left+x,y:r.top+y}; dwellStart=0; ui.practiceDot.style.setProperty('--dwell','0%');
-    }
-
-    function practiceLoop(){
-      if(!practiceActive) return;
-      const now=performance.now();
-      if(smoothed && practiceTarget && now-lastPredictionAt<400){
-        const dist=Math.hypot(smoothed.x-practiceTarget.x,smoothed.y-practiceTarget.y);
-        const radius=Number(ui.radiusRange.value); const dwell=Number(ui.dwellRange.value);
-        if(dist<=radius){
-          if(!dwellStart) dwellStart=now;
-          const progress=clamp((now-dwellStart)/dwell,0,1); ui.practiceDot.style.setProperty('--dwell',`${progress*100}%`);
-          if(progress>=1){ hits++; ui.hitCount.textContent=hits; movePracticeTarget(); }
-        } else { dwellStart=0; ui.practiceDot.style.setProperty('--dwell','0%'); }
-      }
-      practiceRAF=requestAnimationFrame(practiceLoop);
-    }
-
-    function startPractice(){
-      if(!trackerStarted||!calibrated||practiceActive||busy) return;
-      practiceActive=true; hits=0; ui.hitCount.textContent='0'; ui.playHint.style.display='none'; ui.practiceDot.style.display='block';
-      ui.practiceInfo.textContent='Keep your gaze inside the active target until the ring fills.';
-      movePracticeTarget(); setButtons(); practiceRAF=requestAnimationFrame(practiceLoop); announce('Dot practice started.');
-    }
-    function stopPractice(){
-      if(!practiceActive) return;
-      practiceActive=false; if(practiceRAF) cancelAnimationFrame(practiceRAF); practiceRAF=0; ui.practiceDot.style.display='none'; ui.playHint.style.display='grid';
-      ui.playHint.innerHTML='<div><strong>Practice paused</strong><br>Start again whenever you are ready.</div>'; setButtons();
-    }
-
-    ui.startBtn.addEventListener('click',startTracker);
-    ui.cameraTestBtn.addEventListener('click',testCameraOnly);
-    ui.stopBtn.addEventListener('click',stopTracker);
-    ui.calibrateBtn.addEventListener('click',calibrate);
-    ui.testBtn.addEventListener('click',testAccuracy);
-    ui.clearBtn.addEventListener('click',clearCalibration);
-    ui.practiceBtn.addEventListener('click',startPractice);
-    ui.practiceStopBtn.addEventListener('click',stopPractice);
-    ui.cancelOverlay.addEventListener('click',()=>{cancelled=true;});
-    ui.holdTime.addEventListener('input',()=>ui.holdLabel.textContent=(Number(ui.holdTime.value)/1000).toFixed(1)+' s');
-    ui.smoothRange.addEventListener('input',()=>ui.smoothLabel.textContent=ui.smoothRange.value+'%');
-    ui.dwellRange.addEventListener('input',()=>ui.dwellLabel.textContent=ui.dwellRange.value+' ms');
-    ui.radiusRange.addEventListener('input',()=>ui.radiusLabel.textContent=ui.radiusRange.value+' px');
-    ui.showGaze.addEventListener('change',()=>{ ui.gazeDot.style.display=(ui.showGaze.checked&&trackerStarted&&!busy)?'block':'none'; });
-    ui.showVideo.addEventListener('change',()=>setVideoVisible(ui.showVideo.checked));
-    window.addEventListener('resize',()=>{ if(practiceActive) movePracticeTarget(); });
-    window.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && ui.overlay.classList.contains('active')) cancelled=true; });
-    window.addEventListener('beforeunload',()=>{ try{ if(window.webgazer && trackerStarted){ try{webgazer.stopVideo();}catch(e){} webgazer.end(); } }catch(e){} });
-
-    checkEnvironment(); setButtons();
-  })();
-  </script>
-</body>
-</html>
+<header><div class="brand"><div class="logo">◎</div><div><h1>GazeTrack 2.3</h1><small>Scene-aware video gaze analysis</small></div></div><div class="status"><span id="led" class="led"></span><span id="status">Ready to load model</span></div></header>
+<nav><button id="tabLocal" class="active">Gaze-LLE lab</button><button id="tabEZ">EZ-MMLA comparison</button></nav>
+<main>
+<div class="left">
+<section class="panel">
+<div class="head"><strong id="filename" class="fileName">No video selected</strong><div class="row"><button id="open" class="small">Open video</button><input id="file" type="file" accept="video/*,.mp4,.mkv,.mov,.webm" hidden></div></div>
+<div id="stage" class="stage"><video id="video" playsinline preload="auto" hidden></video><canvas id="overlay" hidden></canvas><div class="placeholder" id="placeholder"><div style="font-size:35px;color:var(--mint)">◎</div><h2>What are they looking at?</h2><p>Select a video to predict visible gaze targets with a trained neural network. Your video is not uploaded by GazeTrack.</p><button id="browse" class="primary">Choose video</button></div></div>
+<div class="transport">
+<div class="row between"><div class="row"><button id="play" disabled>▶ Play</button><button id="prev" class="small" disabled>− sample</button><button id="next" class="small" disabled>+ sample</button><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div><span class="mono caption" id="time">00:00 / 00:00</span></div>
+<input type="range" id="scrub" min="0" max="1" step=".001" value="0" aria-label="Video timeline" disabled>
+<div class="row between"><small id="sampleInfo">No analysis selected</small><small id="dimensions">—</small></div></div>
+<div class="stats"><div class="stat"><small>Samples</small><b id="count">0</b></div><div class="stat"><small>Frames with heads</small><b id="coverage">—</b></div><div class="stat"><small>Processing rate</small><b id="rate">—</b></div><div class="stat"><small>Time remaining</small><b id="eta">—</b></div></div>
+<div class="footer">Target lines show estimates, not eye-tracker measurements. Out-of-frame predictions have no reliable endpoint. No face recognition is performed.</div>
+</section>
+<section class="panel"><div class="head"><strong>Analysis results</strong><select id="results" class="resultSelect" disabled><option value="">No saved runs</option></select></div><div class="section">
+<div id="resultDescription" class="note">Analyze a clip with different model variants and switch between their overlays without processing it again.</div><div class="row"><button id="csv" class="small" disabled>Export CSV</button><button id="json" class="small" disabled>Export JSON</button><button id="exportVideo" class="small" disabled>Export overlay video</button><button id="deleteRun" class="small" disabled>Delete selected run</button></div><p class="note" id="exportHint">Video export records a WebM in real time. Audio inclusion depends on Chrome's capture support.</p></div></section>
+<section class="panel" id="ezPanel" hidden><div class="section"><h2>Compare against Harvard EZ-MMLA</h2><div class="compare"><div><h2>Sharingan</h2><p>Scene-aware gaze targets and heatmaps. Uses WebGPU, supports uploaded video.</p><a class="button" target="_blank" rel="noopener" href="https://mmla.gse.harvard.edu/tools/sharingan/run/">Open Sharingan ↗</a></div><div><h2>L2CS-Net</h2><p>Face-based gaze angles, rather than a predicted object or pixel location.</p><a class="button" target="_blank" rel="noopener" href="https://mmla.gse.harvard.edu/tools/l2cs-net/run/">Open L2CS-Net ↗</a></div></div><div class="callout">To review Sharingan predictions here, run the same video in Sharingan, download its CSV, then import that CSV below. GazeTrack won't send your video to an external website. Imported CSVs don't contain complete heatmaps.</div><div class="row" style="margin-top:10px"><button id="importCsv" disabled>Import Sharingan CSV</button><input id="csvFile" type="file" accept=".csv,text/csv" hidden></div></div></section>
+<section class="panel"><div class="head"><strong>Diagnostics <small id="logCount">0</small></strong><div class="row"><button id="copy" class="small">Copy logs</button><button id="saveLog" class="small">Save logs</button><button id="clear" class="small">Clear</button></div></div><div id="logs" class="logbox" role="log"></div></section>
+</div>
+<div class="right">
+<section class="panel section" id="localSettings"><h2>Analysis model</h2>
+<div class="field"><label for="model">Gaze-LLE variant</label><select id="model"></select></div>
+<div class="meta"><span id="params">—</span><span id="auc">—</span><span id="inputSize">—</span></div><p id="modelNote" class="note"></p>
+<div class="field"><label for="backend">Acceleration</label><select id="backend"><option value="auto">Auto · WebGPU → WASM</option><option value="webgpu">WebGPU first · WASM fallback</option><option value="wasm">CPU / WASM only</option></select></div>
+<div class="field"><label for="detector">Head detector</label><select id="detector"><option value="auto">Auto · DEIMv2 → BlazeFace</option><option value="deim">DEIMv2 · head detection</option><option value="blaze">BlazeFace · visible faces</option><option value="manual">Manual head regions · fixed</option></select></div>
+<div class="field"><label for="maxHeads">Maximum people</label><select id="maxHeads"><option value="1">1 · fastest</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select></div>
+<div class="field"><label for="detThreshold">Detector score threshold <output id="detLabel">0.35</output></label><input id="detThreshold" type="range" min="10" max="90" value="35"></div>
+<div class="field"><label for="fps">Sampling rate <output id="fpsLabel">3 FPS</output></label><input id="fps" type="range" min="1" max="30" value="3"></div>
+<div class="row"><div style="flex:1"><label class="caption" for="start">Start (seconds)</label><input id="start" type="number" min="0" step=".1" value="0"></div><div style="flex:1"><label class="caption" for="end">End (seconds)</label><input id="end" type="number" min="0" step=".1" placeholder="Full video"></div></div>
+<label class="check"><input type="checkbox" id="storeHeat" checked> Store heatmaps (uses extra memory)</label>
+<button id="checkRuntime" class="full small" style="margin-bottom:7px">Check AI runtime</button><div class="actions"><button id="analyze" class="primary" disabled>Analyze clip</button><button id="stop" disabled>Stop</button></div><button id="testFrame" class="full small" style="margin-top:7px" disabled>Test current frame only</button>
+<div class="progress"><div id="progress"></div></div><div class="row between"><small id="progressLabel">Awaiting video</small><small id="percent">0%</small></div>
+<details open><summary>Model files &amp; cache</summary><p class="note">Models are served from this site's own model directory and downloaded only when selected. If a download fails, the installer lets you import the official file without restarting.</p>
+<div class="row"><a id="gazeDownload" class="button small" target="_blank" rel="noopener">Get gaze weights ↗</a><button id="importModel" class="small">Import .onnx</button><input id="modelFile" type="file" accept=".onnx" hidden></div><p id="gazeFileStatus" class="note">Gaze model not loaded.</p>
+<div class="row"><a id="headDownload" class="button small" target="_blank" rel="noopener">Get head detector ↗</a><button id="importHead" class="small">Import detector</button><input id="headFile" type="file" accept=".onnx" hidden></div><p id="headFileStatus" class="note">DEIM weights not loaded.</p>
+<label class="check"><input id="cache" type="checkbox" checked> Persist ONNX weights in IndexedDB</label><button id="clearCache" class="small">Clear saved weights</button><p class="note" id="cacheStatus">Model download status will appear here.</p></details>
+<div class="callout"><strong>Manual head regions</strong><p class="note">If a detector misses the subject or the model cannot load, draw a head rectangle yourself. Fixed rectangles are only suitable when the subject remains in that region.</p><div class="row"><button id="mark" class="small" disabled>Draw head box</button><button id="clearBoxes" class="small" disabled>Clear boxes</button></div><small id="manualCount">0 boxes</small></div>
+</section>
+<section class="panel section"><h2>Visualization</h2>
+<label class="check"><input id="line" type="checkbox" checked> Gaze target lines</label><label class="check"><input id="target" type="checkbox" checked> Target markers</label><label class="check"><input id="heat" type="checkbox"> Heatmap</label><label class="check"><input id="boxes" type="checkbox" checked> Head boxes</label><label class="check"><input id="labels" type="checkbox" checked> In-frame scores / labels</label>
+<div class="field"><label for="inout">In-frame threshold <output id="inoutLabel">0.50</output></label><input id="inout" type="range" min="0" max="100" value="50"></div>
+<div class="field"><label for="opacity">Heatmap opacity <output id="opacityLabel">45%</output></label><input id="opacity" type="range" min="5" max="90" value="45"></div>
+<div class="field"><label for="smooth">Target smoothing <output id="smoothLabel">30%</output></label><input id="smooth" type="range" min="0" max="85" value="30"></div><p class="note">Only nearby consecutive detections are smoothed. Subject numbers are short-term tracking labels, not identities.</p></section>
+<section class="panel section"><h2>Model reference</h2><table id="modelTable"><thead><tr><th>Variant</th><th>Params</th><th>VAT AUC</th></tr></thead><tbody></tbody></table><p class="note">Model notices: <a href="./MODEL-NOTICES.html" target="_blank">licenses and attribution</a>. DEIMv2 is provided for non-commercial use. Source: <a href="https://github.com/PINTO0309/gazelle-dinov3" target="_blank" rel="noopener">PINTO0309 Gaze-LLE DINOv3</a>. AUC is a benchmark ranking metric, not percent of gaze points correctly located. The smallest four variants are distilled CNNs; S–XL use DINOv3 transformers.</p></section>
+</div>
+</main>
+<dialog id="modelDialog" class="modelDialog" aria-labelledby="modelDialogTitle"><h2 id="modelDialogTitle">Model file needed</h2><p id="modelDialogDescription" class="note">The browser could not download the ONNX file directly. You can download it in a normal browser tab and import it manually.</p><div id="neededFile" class="modelFileName"></div><div class="modelSteps"><div><strong>1. Download the official ONNX model</strong><a class="button primary" id="dialogDownload" target="_blank" rel="noopener">Download model from GitHub ↗</a><p class="note">If the download doesn't begin, <a href="https://github.com/PINTO0309/gazelle-dinov3/releases/tag/weights" target="_blank" rel="noopener">open the release page</a> and find the filename above.</p></div><div><strong>2. Select the downloaded file</strong><button id="dialogImport">Choose downloaded .onnx file</button><input id="dialogFile" type="file" accept=".onnx" hidden><p class="note">The interrupted analysis will resume as soon as you select the file. It will be cached if browser storage is available.</p></div></div><div id="dialogError" class="err" role="alert"></div><div class="row between"><small>Video stays on your device.</small><button id="cancelInstall" class="small">Cancel analysis</button></div></dialog>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),video=$('video'),canvas=$('overlay'),ctx=canvas.getContext('2d'),stage=$('stage');
+const RELEASE='https://github.com/PINTO0309/gazelle-dinov3/releases/download/weights/';
+const HOSTED_MODELS=location.protocol==='https:'||location.protocol==='http:';
+function modelURL(file){return HOSTED_MODELS?new URL('./models/'+encodeURIComponent(file),location.href).href:RELEASE+file}
+const HEAD='deimv2_hgnetv2_pico_wholebody34_340query_n_batch_640x640.onnx';
+const models=[
+ ['Atto','hgnetv2_atto_inout_distill',320,2.93,.9055,'Smallest distilled CNN; start here for slower hardware.'],
+ ['Femto','hgnetv2_femto_inout_distill',416,3.15,.9166,'Compact distilled CNN with more scene resolution.'],
+ ['Pico','hgnetv2_pico_inout_distill',640,3.51,.9247,'Recommended first test on a Chromebook; compact distilled CNN.'],
+ ['N','hgnetv2_n_inout_distill',640,4.61,.9218,'Compact CNN alternative with a different speed/accuracy tradeoff.'],
+ ['S','dinov3_vit_tiny_inout',640,8.17,.9286,'Small DINOv3 transformer.'],
+ ['M','dinov3_vit_tinyplus_inout',640,12.37,.9325,'Balanced DINOv3 transformer.'],
+ ['L','dinov3_vits16_inout',640,24.33,.9347,'Higher-accuracy model; more memory and processing time.'],
+ ['X','dinov3_vits16plus_inout',640,31.43,.9366,'Larger distilled transformer.'],
+ ['XL','dinov3_vitb16_inout',640,88.50,.9399,'Largest teacher model; may be slow or exhaust memory on a Chromebook.']
+].map(([name,stub,size,params,auc,note])=>({name,size,params,auc,note,file:'gazelle_'+stub+'_1x3x'+size+'x'+size+'_1xNx4.onnx'}));
+const PALETTE=['#77f0c5','#ffd26c','#8ebcff','#ef9bd5','#f8ae85','#c8ceff'];
+const ORT_VERSION='1.23.2', MP_VERSION='0.10.21';
+let ortRuntime=null,runtimePromise=null,runtimeChecking=false,modelWait=null,ortBase='',gazeSession=null,headSession=null,headMP=null,activeDetector='',gazeBackend='',headBackend='',gazeKey='',headKey='',imports=new Map(),logs=[],dbPromise=null,cached=new Set(),url='',clipName='',loaded=false,busy=false,stopFlag=false,fetchAbort=null,runs=[],selectedRun=null,manualBoxes=[],markedStart=null,draft=null,marking=false,seq=0,activeModelFile='',exporting=false,exportRequest=null,frameCanvas=document.createElement('canvas'),frameCtx=frameCanvas.getContext('2d',{willReadFrequently:true}),heatCanvas=document.createElement('canvas'),heatCtx=heatCanvas.getContext('2d'),HEAT_BUDGET=80*1024*1024,heatUsed=0;
+const num=id=>Number($(id).value), clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), pause=ms=>new Promise(r=>setTimeout(r,ms)), pickModel=()=>models.find(m=>m.name===$('model').value)||models[2];
+const fmt=t=>Number.isFinite(t)?Math.floor(Math.max(0,t)/60).toString().padStart(2,'0')+':'+(Math.max(0,t)%60).toFixed(1).padStart(4,'0'):'—';
+function log(level,msg,error){const line='['+new Date().toISOString()+'] '+level+' '+msg+(error?' | '+(error.stack||error.message||String(error)):'');logs.push(line);if(logs.length>1500)logs.splice(1,1);$('logs').textContent=logs.join('\n');$('logs').scrollTop=$('logs').scrollHeight;$('logCount').textContent='('+logs.length+')'}
+window.addEventListener('error',e=>log('ERROR',e.message,e.error));window.addEventListener('unhandledrejection',e=>log('ERROR','Unhandled rejection',e.reason));
+function status(msg,kind=''){$('status').textContent=msg;$('led').className='led '+kind}
+function progress(msg,p){$('progressLabel').textContent=msg;$('progress').style.width=clamp(p,0,100)+'%';$('percent').textContent=clamp(p,0,100).toFixed(1)+'%'}
+function controls(){let locked=busy||exporting||runtimeChecking;for(let id of ['open','browse','file','model','detector','maxHeads','backend','detThreshold','fps','start','end','storeHeat','importModel','importHead','clearCache','cache'])$(id).disabled=locked;for(let id of ['analyze','testFrame','play','prev','next','scrub','mark','importCsv'])$(id).disabled=!loaded||locked;$('checkRuntime').disabled=locked;$('stop').disabled=(!busy&&!exporting)||stopFlag;$('clearBoxes').disabled=locked||!manualBoxes.length;$('results').disabled=locked||!runs.length;for(let id of ['csv','json','deleteRun','exportVideo'])$(id).disabled=locked||!selectedRun||!selectedRun.frames.length;$('manualCount').textContent=manualBoxes.length+' fixed head region'+(manualBoxes.length===1?'':'s');$('mark').textContent=marking?'Finish drawing':'Draw head box'}
+function initModels(){for(const m of models){const o=document.createElement('option');o.value=m.name;o.textContent=m.name+' · '+(m.name==='Pico'?'recommended':m.name==='Atto'?'fastest':m.name==='XL'?'largest':'')+' '+m.params.toFixed(2)+'M';$('model').append(o);let tr=document.createElement('tr');tr.dataset.model=m.name;for(const t of [m.name,m.params.toFixed(2)+'M',m.auc.toFixed(4)]){let td=document.createElement('td');td.textContent=t;tr.append(td)}$('modelTable').querySelector('tbody').append(tr)}$('model').value='Pico';$('headDownload').href=RELEASE+HEAD;refreshModel()}
+function refreshModel(){const m=pickModel();$('params').textContent=m.params.toFixed(2)+'M parameters';$('auc').textContent='AUC '+m.auc.toFixed(4);$('inputSize').textContent=m.size+'×'+m.size;$('modelNote').textContent=m.note;$('gazeDownload').href=RELEASE+m.file;$('gazeDownload').title=m.file;$('gazeFileStatus').textContent=(imports.has(m.file)?'Imported this session':cached.has(m.file)?'Available in local cache':'Download on demand')+' · '+m.file;$('headFileStatus').textContent=imports.has(HEAD)?'Detector imported this session':cached.has(HEAD)?'Detector available in cache':'Detector downloaded on demand';for(let tr of $('modelTable').querySelectorAll('tbody tr'))tr.classList.toggle('selected',tr.dataset.model===m.name)}
+$('model').onchange=refreshModel;
+function database(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{try{let r=indexedDB.open('gazetrack2-models',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('weights'))r.result.createObjectStore('weights')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('IndexedDB open blocked'))}catch(e){reject(e)}});return dbPromise}
+async function idb(mode,fn){let db=await database();return new Promise((res,rej)=>{let tx=db.transaction('weights',mode),store=tx.objectStore('weights'),req=fn(store);tx.oncomplete=()=>res(req.result);tx.onerror=()=>rej(tx.error||req.error);tx.onabort=()=>rej(tx.error||new Error('Cache transaction aborted'))})}
+async function refreshCache(){try{cached=new Set(await idb('readonly',s=>s.getAllKeys()));$('cacheStatus').textContent=cached.size+' model file(s) cached.'}catch(e){$('cacheStatus').textContent='IndexedDB unavailable; model imports still work.';log('WARN','IndexedDB unavailable',e)}refreshModel()}
+async function cachePut(file,blob){if(!$('cache').checked)return;try{await idb('readwrite',s=>s.put(blob,file));cached.add(file);$('cacheStatus').textContent=cached.size+' model file(s) cached.';refreshModel();log('INFO','Cached '+file)}catch(e){log('WARN','Could not persist model '+file,e);$('cacheStatus').textContent='Cache write failed; continuing in memory.'}}
+$('clearCache').onclick=async()=>{if(!confirm('Clear downloaded model files from the GazeTrack cache?'))return;try{await idb('readwrite',s=>s.clear());cached.clear();imports.clear();await releaseSessions();refreshCache();log('INFO','Model cache cleared')}catch(e){log('ERROR','Cache clear failed',e)}};
+$('importModel').onclick=()=>$('modelFile').click();$('importHead').onclick=()=>$('headFile').click();
+$('modelFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;let m=models.find(x=>x.file===canonicalFilename(f.name));if(!m){log('WARN','Imported filename not recognized: '+f.name);if(!confirm('This file does not match a published variant filename. Use it as '+pickModel().name+' anyway?'))return;m=pickModel()}$('model').value=m.name;imports.set(m.file,f);if(gazeKey===m.file){await release(gazeSession);gazeSession=null;gazeKey=''}log('INFO','Imported gaze weights '+f.name+' ('+(f.size/1048576).toFixed(1)+' MiB)');await cachePut(m.file,f);refreshModel()};
+$('headFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;if(canonicalFilename(f.name)!==HEAD&&!confirm('This is not the published DEIMv2 Pico filename. Use it anyway?'))return;imports.set(HEAD,f);await release(headSession);headSession=null;headKey='';log('INFO','Imported head detector '+f.name+' ('+(f.size/1048576).toFixed(1)+' MiB)');await cachePut(HEAD,f);refreshModel()};
+function canonicalFilename(name){return name.replace(/ \(\d+\)(?=\.onnx$)/i,'')}
+function isModelName(name){return name===HEAD||models.some(m=>m.file===name)}
+function finishModelRequest(blob){let req=modelWait;if(!req)return;modelWait=null;if($('modelDialog').open)$('modelDialog').close();if(blob)req.resolve(blob);else{stopFlag=true;req.reject(Error('Model installation canceled'));}}
+function requestModelFile(file,error){if(stopFlag)return Promise.reject(Error('Stopped'));if(modelWait)return Promise.reject(Error('Another model installation is in progress'));log('WARN','Automatic download unavailable. Waiting for local model file: '+file,error);status('Model download needs your action','busy');progress('Waiting for downloaded model file',0);$('neededFile').textContent=file;$('dialogDownload').href=RELEASE+file;$('dialogError').textContent='';$('modelDialogTitle').textContent=file===HEAD?'Head detector file needed':'Gaze model file needed';$('modelDialogDescription').textContent='The automatic request could not complete (often caused by cross-origin restrictions on GitHub downloads). Download the file normally, then select it here. You do not need to restart analysis.';return new Promise((resolve,reject)=>{modelWait={file,resolve,reject};try{$('modelDialog').showModal()}catch(e){modelWait=null;reject(Error('Model file needed: use Get weights and Import .onnx. '+e.message))}})}
+$('dialogImport').onclick=()=>$('dialogFile').click();$('cancelInstall').onclick=()=>finishModelRequest(null);$('modelDialog').addEventListener('cancel',e=>{e.preventDefault();finishModelRequest(null)});$('modelDialog').addEventListener('close',()=>{if(modelWait&&!$('modelDialog').open)finishModelRequest(null)});
+$('dialogFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';let req=modelWait;if(!req||!f)return;let actual=canonicalFilename(f.name);if(!f.name.toLowerCase().endsWith('.onnx')||f.size<1024){$('dialogError').textContent='Please select a valid .onnx model file, not a web page or an incomplete download.';return}if(actual!==req.file){if(isModelName(actual)){$('dialogError').textContent='That file is a different model. Expected '+req.file;return}if(!confirm('The filename differs from the expected model. Are you sure it is the exact requested ONNX model?'))return}imports.set(req.file,f);refreshModel();log('INFO','Received local model '+f.name+' ('+(f.size/1048576).toFixed(1)+' MiB)');$('dialogError').textContent='File selected. Preparing model…';$('dialogImport').disabled=true;try{await cachePut(req.file,f)}finally{$('dialogImport').disabled=false}if(modelWait!==req)return;finishModelRequest(f)};
+async function modelBlob(file){if(imports.has(file)){log('INFO','Using imported model '+file);return imports.get(file)}if($('cache').checked){try{let blob=await idb('readonly',s=>s.get(file));if(blob){log('INFO','Cache hit '+file);return blob}}catch(e){log('WARN','Cache read skipped',e)}}
+ if(stopFlag)throw Error('Stopped');let controller=new AbortController();fetchAbort=controller;let timer=setTimeout(()=>controller.abort(),240000),failure;try{status('Downloading model…','busy');const source=modelURL(file);log('INFO','Fetching '+source+' ('+(HOSTED_MODELS?'same-origin Pages asset':'official release')+')');let res=await fetch(source,{signal:controller.signal});if(!res.ok)throw Error('HTTP '+res.status);if((res.headers.get('content-type')||'').includes('text/html'))throw Error('Download returned HTML, not ONNX');let length=Number(res.headers.get('content-length'))||0,read=0;let blob;if(res.body){let reader=res.body.getReader(),chunks=[];try{for(;;){let k=await reader.read();if(k.done)break;chunks.push(k.value);read+=k.value.byteLength;progress('Downloading '+(read/1048576).toFixed(1)+' MiB'+(length?' / '+(length/1048576).toFixed(1)+' MiB':''),length?100*read/length:0)}}finally{reader.releaseLock()}blob=new Blob(chunks)}else blob=await res.blob();if(blob.size<1024)throw Error('Response was too small for an ONNX model');log('INFO','Downloaded '+file+' '+(blob.size/1048576).toFixed(1)+' MiB');await cachePut(file,blob);return blob}catch(e){if(stopFlag){log('INFO','Model download stopped: '+file);throw Error('Stopped')}failure=e;log('WARN','Automatic download failed: '+file,e)}finally{clearTimeout(timer);fetchAbort=null}if(file===HEAD&&$('detector').value==='auto')throw Error('Automatic DEIMv2 download unavailable; use BlazeFace fallback or import the official detector manually.');return await requestModelFile(file,failure)}
+function timeout(p,ms,label){let id;return Promise.race([p,new Promise((_,rej)=>id=setTimeout(()=>rej(Error(label+' timed out after '+ms/1000+'s')),ms))]).finally(()=>clearTimeout(id))}
+function script(src){return new Promise((res,rej)=>{let el=document.createElement('script');el.src=src;el.crossOrigin='anonymous';let finished=false;function clean(){clearTimeout(id);window.removeEventListener('error',onRuntimeError);el.onload=el.onerror=null}function fail(err){if(finished)return;finished=true;clean();el.remove();rej(err)}function onRuntimeError(e){if(e.filename===src||e.filename?.includes('/ort.webgpu.min.js'))fail(Error('Runtime bundle execution failed: '+e.message))}let id=setTimeout(()=>fail(Error('Runtime script timeout: '+src)),30000);window.addEventListener('error',onRuntimeError);el.onload=()=>{if(finished)return;if(!window.ort?.InferenceSession||!window.ort?.Tensor){fail(Error('Runtime downloaded but did not expose the ONNX API: '+src));return}finished=true;clean();res(window.ort)};el.onerror=()=>fail(Error('Runtime network/script load failed: '+src));document.head.append(el)})}
+async function runtime(){if(ortRuntime?.InferenceSession)return ortRuntime;if(runtimePromise)return runtimePromise;runtimePromise=(async()=>{let failures=[];for(let base of ['https://cdn.jsdelivr.net/npm/onnxruntime-web@'+ORT_VERSION+'/dist/','https://unpkg.com/onnxruntime-web@'+ORT_VERSION+'/dist/']){try{log('INFO','Loading ONNX Runtime Web '+base);const api=window.ort?.InferenceSession&&window.ort?.Tensor?window.ort:await script(base+'ort.webgpu.min.js');if(!api?.InferenceSession||!api?.Tensor||!api?.env?.wasm)throw Error('ORT bundle did not expose its expected API');api.env.wasm.wasmPaths=base;api.env.wasm.numThreads=1;api.env.wasm.proxy=false;api.env.logLevel='warning';ortBase=base;ortRuntime=api;log('INFO','ORT JavaScript API ready; WebGPU API '+Boolean(navigator.gpu)+'; WASM single thread. Model and WASM initialization are checked when creating a session.');return ortRuntime}catch(e){ortRuntime=null;failures.push(e.message||String(e));log('WARN','ORT startup failed for '+base,e)}}throw Error('ONNX Runtime initialization failed: '+failures.join(' | '))})();try{return await runtimePromise}finally{runtimePromise=null}}
+$('checkRuntime').onclick=async()=>{if(busy||exporting||runtimeChecking)return;runtimeChecking=true;controls();status('Checking AI runtime…','busy');try{await runtime();status('Runtime API ready','ok');log('INFO','Runtime check passed (JavaScript API only; test a frame to verify the model and inference backend).')}catch(e){status('Runtime check failed','bad');log('ERROR','Runtime check failed',e)}finally{runtimeChecking=false;controls()}};
+async function release(s){try{await s?.release()}catch(e){log('WARN','Session release failed',e)}}
+async function releaseSessions(){await release(gazeSession);await release(headSession);try{headMP?.close()}catch(e){}gazeSession=headSession=headMP=null;gazeKey=headKey='';activeDetector=''}
+function describe(session){return 'inputs '+JSON.stringify(session.inputNames)+' outputs '+JSON.stringify(session.outputNames)}
+async function makeSession(file,forceCPU=false){await runtime();let blob=await modelBlob(file);if(stopFlag)throw Error('Stopped');let bytes=new Uint8Array(await blob.arrayBuffer());let choices=forceCPU||$('backend').value==='wasm'||!navigator.gpu?['wasm']:['webgpu','wasm'];for(let backend of choices){if(stopFlag)throw Error('Stopped');try{status('Initializing '+backend+'…','busy');progress('Creating '+backend+' session',0);let p=ortRuntime.InferenceSession.create(bytes,{executionProviders:backend==='webgpu'?['webgpu','wasm']:['wasm'],graphOptimizationLevel:'all',enableCpuMemArena:true});let s;try{s=await timeout(p,180000,'ORT session')}catch(e){p.then(release).catch(()=>{});throw e}log('INFO','Initialized '+file+' on '+backend+' · '+describe(s));return {s,backend}}catch(e){log('WARN',backend+' initialization failed for '+file,e)}}throw Error('Could not initialize ONNX model '+file+' on available backends. Inspect diagnostics.')}
+async function ensureGaze(m){if(gazeSession&&gazeKey===m.file&&($('backend').value!=='wasm'||gazeBackend==='wasm'))return;await release(gazeSession);gazeSession=null;let r=await makeSession(m.file);gazeSession=r.s;gazeBackend=r.backend;gazeKey=m.file;activeModelFile=m.file;if(!gazeSession.inputNames.includes('image_bgr')||!gazeSession.inputNames.includes('bboxes_x1y1x2y2')||!gazeSession.outputNames.includes('heatmap')||!gazeSession.outputNames.includes('inout')){await release(gazeSession);gazeSession=null;gazeKey='';throw Error('Incompatible model. Expected image_bgr, bboxes_x1y1x2y2 → heatmap, inout.')}}
+async function ensureDEIM(){if(headSession&&headKey===HEAD&&($('backend').value!=='wasm'||headBackend==='wasm'))return;await release(headSession);headSession=null;let r=await makeSession(HEAD);headSession=r.s;headBackend=r.backend;headKey=HEAD;if(headSession.inputNames.length!==1){await release(headSession);headSession=null;throw Error('Unexpected DEIMv2 model inputs')}}
+async function ensureBlaze(){if(headMP)return;let base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+MP_VERSION,vision=await timeout(import(base+'/vision_bundle.mjs'),45000,'MediaPipe import');let files=await timeout(vision.FilesetResolver.forVisionTasks(base+'/wasm'),45000,'MediaPipe WASM');headMP=await timeout(vision.FaceDetector.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.10,minSuppressionThreshold:.3}),90000,'BlazeFace init');log('INFO','BlazeFace CPU detector ready')}
+async function ensureDetector(){let d=$('detector').value;if(d==='manual'){if(!manualBoxes.length)throw Error('Draw at least one manual head box first.');activeDetector='manual';return}if(d==='auto'||d==='deim'){try{await ensureDEIM();activeDetector='DEIMv2';return}catch(e){log('WARN','DEIMv2 unavailable',e);if(d==='deim'||stopFlag)throw e;log('INFO','Trying BlazeFace fallback')}}try{await ensureBlaze();activeDetector='BlazeFace'}catch(e){log('ERROR','BlazeFace initialization failed',e);if(d==='auto'&&!stopFlag){log('INFO','Both automatic detector sources failed; requesting the local DEIM file');await requestModelFile(HEAD,e);await ensureDEIM();activeDetector='DEIMv2';return}throw Error('Automatic head detection failed. Import DEIMv2 weights or draw manual head regions.')}} 
+function bgrCHW(source,size){frameCanvas.width=size;frameCanvas.height=size;frameCtx.drawImage(source,0,0,size,size);let src=frameCtx.getImageData(0,0,size,size).data,n=size*size,arr=new Float32Array(n*3);for(let i=0,j=0;i<n;i++,j+=4){arr[i]=src[j+2];arr[n+i]=src[j+1];arr[2*n+i]=src[j]}return arr}
+function iou(a,b){let i=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));return i/Math.max(1e-8,(a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i)}
+function validBoxes(arr){let out=[];arr.sort((a,b)=>b.score-a.score);for(let b of arr){if(b.box.every(Number.isFinite)&&b.box[2]-b.box[0]>.003&&b.box[3]-b.box[1]>.003&&!out.some(x=>iou(x.box,b.box)>.55))out.push(b)}return out.slice(0,num('maxHeads'))}
+function parseDeim(t, threshold){let a=t.data,d=t.dims,stride=d[d.length-1];if(stride!==6&&stride!==7)throw Error('Unexpected DEIM output shape '+JSON.stringify(d));let boxes=[];for(let i=0;i+stride<=a.length;i+=stride){let c,s,b;if(stride===6){c=a[i];s=a[i+5];b=[a[i+1],a[i+2],a[i+3],a[i+4]]}else{c=a[i+1];s=a[i+2];b=[a[i+3],a[i+4],a[i+5],a[i+6]];if(Math.max(...b)>1.1)b=b.map(x=>x/640)}if(Math.round(c)===7&&s>=threshold)boxes.push({score:s,box:b.map(x=>clamp(x))})}return boxes}
+async function runOnnx(session,feeds){let out;try{out=await session.run(feeds);return out}finally{for(let t of Object.values(feeds))try{t.dispose?.()}catch(e){}}}
+function disposeOutputs(o){for(let t of Object.values(o||{}))try{t.dispose?.()}catch(e){}}
+async function detectDEIM(source){let feeds={};feeds[headSession.inputNames[0]]=new ortRuntime.Tensor('float32',bgrCHW(source,640),[1,3,640,640]);let output;try{output=await runOnnx(headSession,feeds)}catch(e){if(headBackend!=='webgpu')throw e;log('WARN','DEIM GPU inference failed; retrying on WASM',e);await release(headSession);let r=await makeSession(HEAD,true);headSession=r.s;headBackend=r.backend;return detectDEIM(source)}try{let t=output[headSession.outputNames[0]];return validBoxes(parseDeim(t,num('detThreshold')/100))}finally{disposeOutputs(output)}}
+async function getHeads(source){if(activeDetector==='manual')return manualBoxes.slice(0,num('maxHeads')).map(box=>({box:box.slice(),score:1}));if(activeDetector==='DEIMv2'){try{return await detectDEIM(source)}catch(e){if($('detector').value!=='auto')throw e;log('WARN','DEIM inference failed; switching to BlazeFace',e);await ensureBlaze();activeDetector='BlazeFace'}}let w=video.videoWidth,h=video.videoHeight;let result=headMP.detect(source);let list=(result.detections||[]).filter(x=>(x.categories?.[0]?.score||0)>=num('detThreshold')/100).map(d=>{let b=d.boundingBox,x=b.originX/w,y=b.originY/h,bw=b.width/w,bh=b.height/h;return {score:d.categories?.[0]?.score||0,box:[clamp(x-bw*.12),clamp(y-bh*.25),clamp(x+bw*1.12),clamp(y+bh*1.10)]}});return validBoxes(list)}
+function decodeHeat(outputs,heads,keep){let h=outputs.heatmap,p=outputs.inout;if(!h||!p)throw Error('Missing heatmap or inout output');let d=h.dims,H=d[d.length-2],W=d[d.length-1],N=heads.length,area=H*W;if(!Number.isInteger(H)||!Number.isInteger(W)||area<4||h.data.length!==N*area||p.data.length!==N)throw Error('Unexpected gaze output shapes: '+JSON.stringify(d)+' / '+JSON.stringify(p.dims)+' for '+N+' heads');let result=[];for(let i=0;i<N;i++){let max=-Infinity,arg=-1,offset=i*area;for(let j=0;j<area;j++){let v=h.data[offset+j];if(Number.isFinite(v)&&v>max){max=v;arg=j}}let prob=p.data[i];if(arg<0||!Number.isFinite(prob)||prob<-.01||prob>1.01)throw Error('Invalid gaze output values; expected inout probability in [0,1]');let hm=null;if(keep&&heatUsed+area<=HEAT_BUDGET){hm=new Uint8Array(area);for(let j=0;j<area;j++)hm[j]=Math.round(clamp(h.data[offset+j])*255);heatUsed+=area}
+ result.push({box:heads[i].box,detScore:heads[i].score,x:(arg%W+.5)/W,y:(Math.floor(arg/W)+.5)/H,inout:clamp(prob),peak:max,heat:hm,hw:W,hh:H})}return result}
+async function gaze(source,heads,m,keep){if(!heads.length)return [];let image=bgrCHW(source,m.size),bbox=new Float32Array(heads.flatMap(b=>b.box)),inputs={image_bgr:new ortRuntime.Tensor('float32',image,[1,3,m.size,m.size]),bboxes_x1y1x2y2:new ortRuntime.Tensor('float32',bbox,[1,heads.length,4])};let result;try{result=await runOnnx(gazeSession,inputs)}catch(e){if(gazeBackend!=='webgpu')throw e;log('WARN','Gaze WebGPU inference failed; retrying same frame on WASM',e);await release(gazeSession);let r=await makeSession(m.file,true);gazeSession=r.s;gazeBackend=r.backend;gazeKey=m.file;return gaze(source,heads,m,keep)}try{return decodeHeat(result,heads,keep)}finally{disposeOutputs(result)}}
+function track(people,prev){let used=new Set();for(let person of people){let best=null,score=0;for(let old of prev||[]){if(used.has(old.id))continue;let overlap=iou(person.box,old.box);if(overlap>score){score=overlap;best=old}}person.id=best&&score>.2?best.id:++seq;used.add(person.id)}return people}
+function seek(t){return new Promise((res,rej)=>{let timer;function clean(){clearTimeout(timer);video.removeEventListener('seeked',done);video.removeEventListener('loadeddata',done);video.removeEventListener('error',fail)}function done(){if(video.seeking||video.readyState<2)return;clean();res()}function fail(){clean();rej(Error('Video decode/seek error at '+t.toFixed(3)+'s'))}if(video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime-t)<.0005){res();return}timer=setTimeout(()=>{clean();rej(Error('Seek timeout at '+t.toFixed(3)+'s'))},15000);video.addEventListener('seeked',done);video.addEventListener('loadeddata',done);video.addEventListener('error',fail);try{video.currentTime=t;done()}catch(e){clean();rej(e)}})}
+function clearVideoRuns(){runs=[];selectedRun=null;heatUsed=0;manualBoxes=[];marking=false;draft=null;stage.classList.remove('marking');refreshResults()}
+function loadVideo(file){if(!file||busy||exporting)return;video.pause();loaded=false;video.removeAttribute('src');video.load();if(url)URL.revokeObjectURL(url);clearVideoRuns();url=URL.createObjectURL(file);clipName=file.name;$('filename').textContent=file.name;log('INFO','Opening '+file.name+' ('+file.type+', '+file.size+' bytes)');video.src=url;video.load();video.hidden=true;canvas.hidden=true;$('placeholder').hidden=false;controls()}
+video.onloadedmetadata=()=>{if(!Number.isFinite(video.duration)||video.duration<=0||!video.videoWidth){log('ERROR','Video has no finite duration or image dimensions; try MP4 (H.264) or WebM');return}loaded=true;video.hidden=false;canvas.hidden=false;$('placeholder').hidden=true;$('scrub').max=video.duration;$('start').value=0;$('end').value='';$('dimensions').textContent=video.videoWidth+' × '+video.videoHeight;log('INFO','Video ready: '+video.videoWidth+'x'+video.videoHeight+', '+video.duration.toFixed(3)+'s');progress('Ready for analysis',0);draw();controls()};
+video.onerror=()=>{loaded=false;video.hidden=true;canvas.hidden=true;$('placeholder').hidden=false;log('ERROR','Video decode error '+(video.error?.code||'')+' '+(video.error?.message||'Use a supported MP4 or WebM file'));status('Video decode failed','bad');controls()};
+$('open').onclick=$('browse').onclick=()=>$('file').click();$('file').onchange=e=>{loadVideo(e.target.files[0]);e.target.value=''};for(let ev of ['dragover','dragenter'])stage.addEventListener(ev,e=>{e.preventDefault();if(!busy&&!exporting)stage.classList.add('drag')});stage.addEventListener('dragleave',()=>stage.classList.remove('drag'));stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drag');loadVideo(e.dataTransfer.files[0])});
+$('play').onclick=async()=>{try{if(video.paused){if(marking)toggleMark(false);await video.play()}else video.pause()}catch(e){log('ERROR','Playback failed',e)}};video.onplay=()=>$('play').textContent='❚❚ Pause';video.onpause=()=>$('play').textContent='▶ Play';$('speed').onchange=()=>video.playbackRate=num('speed');$('scrub').oninput=()=>{video.pause();video.currentTime=num('scrub');draw()};for(let [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{video.pause();video.currentTime=clamp(video.currentTime+d/(selectedRun?.fps||num('fps')),0,Math.max(0,video.duration-.001));draw()};
+video.addEventListener('seeked',draw);video.addEventListener('loadeddata',draw);function animate(){if(loaded&&!video.paused)draw();requestAnimationFrame(animate)}requestAnimationFrame(animate);
+function toggleMark(on){marking=on;draft=null;markedStart=null;stage.classList.toggle('marking',on);if(on){video.pause();$('detector').value='manual';log('INFO','Manual head drawing enabled; drag a rectangle around a person’s whole head.')}draw();controls()}
+$('mark').onclick=()=>toggleMark(!marking);$('clearBoxes').onclick=()=>{manualBoxes=[];draw();controls()};
+function pointerCoord(e){let rect=canvas.getBoundingClientRect(),w=video.videoWidth,h=video.videoHeight,scale=Math.min(rect.width/w,rect.height/h),left=rect.left+(rect.width-w*scale)/2,top=rect.top+(rect.height-h*scale)/2;return [clamp((e.clientX-left)/(w*scale)),clamp((e.clientY-top)/(h*scale))]}
+canvas.addEventListener('pointerdown',e=>{if(!marking)return;markedStart=pointerCoord(e);canvas.setPointerCapture(e.pointerId);draft=[...markedStart,...markedStart];draw()});canvas.addEventListener('pointermove',e=>{if(!markedStart||!marking)return;let p=pointerCoord(e);draft=[Math.min(markedStart[0],p[0]),Math.min(markedStart[1],p[1]),Math.max(markedStart[0],p[0]),Math.max(markedStart[1],p[1])];draw()});canvas.addEventListener('pointerup',()=>{if(!marking)return;if(draft&&draft[2]-draft[0]>.015&&draft[3]-draft[1]>.015){manualBoxes.push(draft.slice());log('INFO','Manual head '+manualBoxes.length+' added: '+draft.map(x=>x.toFixed(3)).join(','))}markedStart=draft=null;draw();controls()});canvas.addEventListener('pointercancel',()=>{markedStart=draft=null;draw()});
+function nearFrame(run,t){let frames=run?.frames||[],l=0,r=frames.length;while(l<r){let m=(l+r)>>1;if(frames[m].t<t)l=m+1;else r=m}let k=l;if(k>=frames.length||(k>0&&Math.abs(frames[k-1].t-t)<Math.abs(frames[k].t-t)))k--;let tolerance=run?.single?Math.max(.05, .6/(run.fps||3)):Math.max(.025,.65/(run?.fps||3));return k>=0&&Math.abs(frames[k].t-t)<=tolerance?k:-1}
+function smoothTarget(p,run,k){let x=p.x,y=p.y,a=num('smooth')/100;if(a&&k>0&&run.frames[k].t-run.frames[k-1].t<2/(run.fps||3)){let old=run.frames[k-1].people.find(q=>q.id===p.id);if(old&&old.inout>=num('inout')/100&&p.inout>=num('inout')/100&&iou(old.box,p.box)>.2&&Math.hypot(old.x-x,old.y-y)<.30){x=x*(1-a)+old.x*a;y=y*(1-a)+old.y*a}}return {x,y}}
+function color(id){return PALETTE[((id||1)-1)%PALETTE.length]}
+function rgb(hex){return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
+function drawHeat(g,p,w,h,c){if(!p.heat)return;let W=p.hw,H=p.hh;if(heatCanvas.width!==W||heatCanvas.height!==H){heatCanvas.width=W;heatCanvas.height=H}let im=heatCtx.createImageData(W,H),[r,b0,b]=rgb(c),max=0;for(let v of p.heat)max=Math.max(max,v);if(!max)return;for(let j=0;j<p.heat.length;j++){let v=p.heat[j]/max;if(v<.12)continue;let q=j*4;im.data[q]=r;im.data[q+1]=b0;im.data[q+2]=b;im.data[q+3]=Math.round(255*Math.pow(v,1.6)*num('opacity')/100)}heatCtx.putImageData(im,0,0);g.save();g.imageSmoothingEnabled=true;g.drawImage(heatCanvas,0,0,w,h);g.restore()}
+function renderOverlay(g,w,h,run,t,drawManual=false){let k=nearFrame(run,t),frame=k<0?null:run.frames[k],scale=Math.max(w,h)/960;g.clearRect(0,0,w,h);if(frame){let threshold=num('inout')/100;for(let p of frame.people){if($('heat').checked&&p.inout>=threshold)drawHeat(g,p,w,h,color(p.id))}for(let p of frame.people){let c=color(p.id),box=p.box,ox=(box[0]+box[2])/2*w,oy=(box[1]+box[3])/2*h,inside=p.inout>=threshold,target=smoothTarget(p,run,k),tx=target.x*w,ty=target.y*h;g.lineWidth=Math.max(2,2.3*scale);g.lineCap='round';g.strokeStyle=c;g.fillStyle=c;g.setLineDash([]);
+ if($('boxes').checked){if(!inside)g.setLineDash([6*scale,5*scale]);g.strokeRect(box[0]*w,box[1]*h,(box[2]-box[0])*w,(box[3]-box[1])*h);g.setLineDash([])}
+ if(inside&&$('line').checked){g.shadowColor='#000';g.shadowBlur=4*scale;g.beginPath();g.moveTo(ox,oy);g.lineTo(tx,ty);g.stroke();let a=Math.atan2(ty-oy,tx-ox),z=11*scale;g.beginPath();g.moveTo(tx,ty);g.lineTo(tx-z*Math.cos(a-.5),ty-z*Math.sin(a-.5));g.lineTo(tx-z*Math.cos(a+.5),ty-z*Math.sin(a+.5));g.closePath();g.fill();g.shadowBlur=0}
+ if(inside&&$('target').checked){g.beginPath();g.arc(tx,ty,9*scale,0,Math.PI*2);g.stroke();g.beginPath();g.arc(tx,ty,3*scale,0,Math.PI*2);g.fill()}
+ if($('labels').checked){let label='Head '+p.id+' · '+(inside?Math.round(p.inout*100)+'% in-frame':'Off-frame / uncertain');g.font='600 '+Math.max(11,13*scale)+'px system-ui';let tw=g.measureText(label).width,px=clamp(box[0]*w,0,Math.max(0,w-tw-12*scale)),py=clamp(box[1]*h,20*scale,h-3*scale);g.fillStyle='rgba(0,0,0,.8)';g.fillRect(px,py-18*scale,tw+12*scale,21*scale);g.fillStyle=c;g.fillText(label,px+6*scale,py-3*scale)}
+ }}
+ if(drawManual&&(marking||(!frame&&$('detector').value==='manual'))){g.strokeStyle='#78e7ba';g.lineWidth=Math.max(2,2*scale);g.setLineDash([6*scale,4*scale]);for(let b of [...manualBoxes,...(draft?[draft]:[])])g.strokeRect(b[0]*w,b[1]*h,(b[2]-b[0])*w,(b[3]-b[1])*h);g.setLineDash([])}
+ return frame}
+function draw(){if(!loaded)return;let w=video.videoWidth,h=video.videoHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}let frame=renderOverlay(ctx,w,h,selectedRun,video.currentTime,true);$('time').textContent=fmt(video.currentTime)+' / '+fmt(video.duration);$('scrub').value=video.currentTime;$('sampleInfo').textContent=frame?'Sample '+fmt(frame.t)+' · '+frame.people.length+' head(s)'+(frame.error?' · frame error':''):selectedRun?'No sample at this time':'No analysis selected'}
+function refreshResults(){let sel=$('results');sel.innerHTML='';if(!runs.length){let o=document.createElement('option');o.textContent='No saved runs';o.value='';sel.append(o);selectedRun=null}else{if(!runs.includes(selectedRun))selectedRun=runs[runs.length-1];for(let r of runs){let o=document.createElement('option');o.value=r.id;o.textContent=r.name+' · '+r.frames.length+' samples';sel.append(o)}sel.value=selectedRun.id}
+ if(selectedRun){let r=selectedRun;$('resultDescription').textContent=r.name+' · '+r.fps.toFixed(1)+' fps sampling · '+r.detector+' · '+r.backend+(r.partial?' · partial results':'')+' · '+r.frames.filter(f=>f.people.length).length+' frames with detections.';$('count').textContent=r.frames.length;$('coverage').textContent=r.frames.length?Math.round(100*r.frames.filter(f=>f.people.length).length/r.frames.length)+'%':'—';$('rate').textContent=r.fpsActual?r.fpsActual.toFixed(2)+' fps':'—'}else{$('resultDescription').textContent='Analyze a clip with different model variants and switch between their overlays without processing it again.';$('count').textContent='0';$('coverage').textContent='—';$('rate').textContent='—'}$('eta').textContent='—';draw();controls()}
+$('results').onchange=()=>{selectedRun=runs.find(r=>r.id===$('results').value)||null;refreshResults()};$('deleteRun').onclick=()=>{if(!selectedRun)return;for(let f of selectedRun.frames)for(let p of f.people)heatUsed-=p.heat?.length||0;runs=runs.filter(r=>r!==selectedRun);selectedRun=null;refreshResults()};
+async function analyze(single=false){if(busy||exporting||!loaded)return;video.pause();toggleMark(false);let m=pickModel(),fps=num('fps'),start=single?Math.min(video.currentTime,Math.max(0,video.duration-.001)):clamp(num('start'),0,video.duration),end=single?Math.min(video.duration,start+1/fps):$('end').value===''?video.duration:clamp(num('end'),0,video.duration);if(end<=start){log('ERROR','Invalid time range');alert('End time must be greater than start time.');return}let total=single?1:Math.max(1,Math.ceil((end-start)*fps-1e-8)),initial=video.currentTime,begin=0,covered=0,consecutiveErrors=0,run={id:'r'+Date.now(),name:m.name+(single?' · single frame':''),model:m.name,file:m.file,detector:'initializing',backend:'initializing',fps,start,end,single,frames:[],partial:false};busy=true;stopFlag=false;seq=0;runs.push(run);selectedRun=run;controls();progress('Loading AI models…',0);log('INFO','Run requested: '+m.name+' '+m.file+'; '+fps+' fps; '+total+' samples; '+$('detector').value+'; '+$('backend').value);
+ try{await ensureGaze(m);if(stopFlag)throw Error('Stopped');await ensureDetector();if(stopFlag)throw Error('Stopped');run.detector=activeDetector;run.backend=gazeBackend;begin=performance.now();status('Analyzing · '+m.name+' / '+gazeBackend,'busy');let heatWarn=false;
+ for(let i=0;i<total&&!stopFlag;i++){let t=Math.min(start+i/fps,Math.max(0,video.duration-.001));try{await seek(t);if(stopFlag)break;let heads=await getHeads(video);if(stopFlag)break;let people=await gaze(video,heads,m,$('storeHeat').checked);if(!heatWarn&&$('storeHeat').checked&&people.some(p=>!p.heat)){heatWarn=true;log('WARN','Heatmap storage budget reached; target data will still be saved. Delete old runs to free memory.')}let prev=run.frames.length?run.frames[run.frames.length-1].people:[];track(people,prev);run.frames.push({t,people});if(people.length)covered++;consecutiveErrors=0;if(i===0)log('INFO','First sample: '+people.length+' heads'+(people.length?', heatmap '+people[0].hw+'×'+people[0].hh+', inout '+people[0].inout.toFixed(3):' — try lowering detector threshold or manual head boxes')+'; '+activeDetector)}catch(e){if(stopFlag)break;log('ERROR','Frame '+i+' @ '+t.toFixed(3)+'s failed',e);run.frames.push({t,people:[],error:String(e.message||e)});if(++consecutiveErrors>=3)throw Error('Three consecutive inference errors. Stopped; see diagnostics.')}
+ run.detector=activeDetector;run.backend=gazeBackend;let n=run.frames.length,elapsed=(performance.now()-begin)/1000,speed=n/Math.max(.001,elapsed);progress('Analyzing '+fmt(t),n/total*100);$('count').textContent=n+'/'+total;$('coverage').textContent=Math.round(covered/n*100)+'%';$('rate').textContent=speed.toFixed(2)+' fps';$('eta').textContent=fmt((total-n)/speed);draw();if(i%50===0&&i>0)log('INFO','Progress '+n+'/'+total+' · '+speed.toFixed(2)+' samples/s');await pause(0)}
+ run.partial=stopFlag||run.frames.length<total;run.fpsActual=run.frames.length/Math.max(.001,(performance.now()-begin)/1000);progress(run.partial?'Stopped · partial results':'Analysis complete',100*run.frames.length/total);status(m.name+' · '+gazeBackend+' ready','ok');log('INFO','Analysis '+(run.partial?'stopped':'complete')+'; '+run.frames.length+'/'+total+' samples, '+covered+' with heads. '+run.backend+' / '+run.detector);
+ }catch(e){run.partial=true;progress(stopFlag?'Stopped':'Analysis failed — see logs',100*run.frames.length/total);status(stopFlag?'Stopped':'Analysis failed',stopFlag?'':'bad');log(stopFlag?'INFO':'ERROR',stopFlag?'User stopped analysis':'Analysis failed',e)}finally{busy=false;stopFlag=false;if(!run.frames.length){runs=runs.filter(r=>r!==run);selectedRun=runs.at(-1)||null}else selectedRun=run;refreshResults();try{await seek(single?start:initial)}catch(e){log('WARN','Could not restore playback time',e)}draw();controls()}}
+$('analyze').onclick=()=>analyze(false);$('testFrame').onclick=()=>analyze(true);$('stop').onclick=()=>{stopFlag=true;if(modelWait)finishModelRequest(null);fetchAbort?.abort();if(exporting&&exportRequest)exportRequest();$('stop').disabled=true;progress('Stopping after current operation…',0);log('INFO','Stop requested')};
+for(let id of ['fps','detThreshold','inout','opacity','smooth'])$(id).oninput=()=>{$('fpsLabel').textContent=num('fps')+' FPS';$('detLabel').textContent=(num('detThreshold')/100).toFixed(2);$('inoutLabel').textContent=(num('inout')/100).toFixed(2);$('opacityLabel').textContent=num('opacity')+'%';$('smoothLabel').textContent=num('smooth')+'%';draw()};for(let id of ['line','target','heat','boxes','labels'])$(id).onchange=draw;
+function setTab(ez){$('tabLocal').classList.toggle('active',!ez);$('tabEZ').classList.toggle('active',ez);$('ezPanel').hidden=!ez;if(ez)$('ezPanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
+$('tabLocal').onclick=()=>setTab(false);$('tabEZ').onclick=()=>setTab(true);$('importCsv').onclick=()=>$('csvFile').click();
+function parseCSV(text){let rows=[],row=[],field='',quoted=false;for(let i=0;i<text.length;i++){let c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else quoted=false}else field+=c}else if(c==='"'&&!field)quoted=true;else if(c===','){row.push(field);field=''}else if(c==='\n'){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field=''}else field+=c}if(field||row.length){row.push(field.replace(/\r$/,''));rows.push(row)}return rows}
+function convertSharingan(text,w,h){let rows=parseCSV(text),header=rows.shift()?.map(x=>x.trim().replace(/^\uFEFF/,''))||[],required=['timestamp','face_index','face_x1','face_y1','face_x2','face_y2','gaze_x','gaze_y','inout_prob'];let inds=required.map(x=>header.indexOf(x));if(inds.some(i=>i<0))throw Error('CSV missing Sharingan columns: '+required.filter((_,i)=>inds[i]<0).join(', '));let map=new Map();for(let row of rows){let a=inds.map(i=>row[i]===undefined||row[i].trim()===''?NaN:Number(row[i]));if(!a.every(Number.isFinite)||a[0]<0||a[0]>video.duration+.5)continue;let [t,id,x1,y1,x2,y2,gx,gy,p]=a;let box=[clamp(x1/w),clamp(y1/h),clamp(x2/w),clamp(y2/h)];if(box[2]<=box[0]||box[3]<=box[1])continue;if(!map.has(t))map.set(t,{t,people:[]});map.get(t).people.push({id:Math.max(1,Math.round(id)+1),box,x:clamp(gx/w),y:clamp(gy/h),inout:clamp(p),peak:null,detScore:null,heat:null})}
+ let frames=[...map.values()].sort((a,b)=>a.t-b.t),delta=frames.slice(1).map((f,i)=>f.t-frames[i].t).filter(t=>t>0).sort((a,b)=>a-b);if(!frames.length)throw Error('No usable rows. Confirm you have the same video and the original Sharingan CSV.');return {frames,fps:delta.length?clamp(1/delta[Math.floor(delta.length/2)],1,120):3}}
+$('csvFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f||!loaded||busy)return;try{let r=convertSharingan(await f.text(),video.videoWidth,video.videoHeight);let run={id:'ez'+Date.now(),name:'EZ-MMLA Sharingan',model:'Sharingan CSV',detector:'EZ-MMLA',backend:'external CSV',fps:r.fps,start:r.frames[0].t,end:r.frames.at(-1).t+r.fps**-1,frames:r.frames};runs.push(run);selectedRun=run;log('INFO','Imported '+f.name+': '+r.frames.length+' frames. Assumes same video pixel resolution and timestamps.');refreshResults();await seek(run.start)}catch(e){log('ERROR','Sharingan CSV import failed',e);status('CSV import failed','bad')}};
+function download(name,content,type){let blob=content instanceof Blob?content:new Blob([content],{type}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+function csvCell(x){if(x==null)return '';let s=String(x);return /[,"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function exportCSV(run){let out=['timestamp,face_index,head_x1_normalized,head_y1_normalized,head_x2_normalized,head_y2_normalized,gaze_x_normalized,gaze_y_normalized,inout_prob,heatmap_peak,detector_score,status'];for(let f of run.frames){if(!f.people.length)out.push([f.t,'','','','','','','','','','',f.error?'error':'no_head'].map(csvCell).join(','));for(let p of f.people)out.push([f.t,p.id,...p.box,p.x,p.y,p.inout,p.peak,p.detScore,p.inout>=num('inout')/100?'in_frame':'out_or_uncertain'].map(csvCell).join(','))}return out.join('\n')}
+$('csv').onclick=()=>{if(selectedRun)download('gazetrack-'+selectedRun.model.replace(/[^a-z0-9-]/gi,'-')+'.csv',exportCSV(selectedRun),'text/csv')};
+$('json').onclick=()=>{if(selectedRun)download('gazetrack-estimates.json',JSON.stringify({video:clipName,width:video.videoWidth,height:video.videoHeight,...selectedRun,frames:selectedRun.frames.map(f=>({...f,people:f.people.map(p=>{let {heat,...data}=p;return data})}))},null,2),'application/json')};
+async function exportMovie(){if(!selectedRun||busy||exporting)return;if(!window.MediaRecorder||!canvas.captureStream){log('ERROR','Canvas recording unsupported in this browser');return}let run=selectedRun,oldT=video.currentTime,oldSpeed=video.playbackRate;video.pause();let start=clamp(run.start??run.frames[0].t,0,video.duration),end=clamp(run.end??(run.frames.at(-1).t+1/run.fps),0,video.duration),factor=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight)),out=document.createElement('canvas');out.width=Math.round(video.videoWidth*factor);out.height=Math.round(video.videoHeight*factor);let g=out.getContext('2d'),over=document.createElement('canvas');over.width=out.width;over.height=out.height;let oc=over.getContext('2d'),stream=null,srcStream=null,rec=null,chunks=[],raf=0,finish;exporting=true;stopFlag=false;controls();progress('Exporting video in real time',0);status('Recording export…','busy');try{await seek(start);video.playbackRate=1;stream=out.captureStream(30);try{srcStream=video.captureStream?.();for(let tr of srcStream?.getAudioTracks()||[])stream.addTrack(tr);log('INFO','Export audio tracks: '+stream.getAudioTracks().length)}catch(e){log('WARN','Audio capture unavailable; exporting video only',e)}let type=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:4000000}:{});let stopped=new Promise((res,rej)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=res;rec.onerror=e=>rej(e.error||Error('Recorder error'))});finish=()=>{video.pause();if(rec?.state!=='inactive')rec.stop()};exportRequest=finish;function paint(){if(!exporting||rec.state==='inactive')return;g.drawImage(video,0,0,out.width,out.height);renderOverlay(oc,out.width,out.height,run,video.currentTime,false);g.drawImage(over,0,0);progress('Exporting '+fmt(video.currentTime-start),100*(video.currentTime-start)/Math.max(.001,end-start));if(stopFlag||video.ended||video.currentTime>=end-.025){finish();return}raf=requestAnimationFrame(paint)}
+ rec.start(500);paint();await video.play();await stopped;if(chunks.length){download('gazetrack-overlay.webm',new Blob(chunks,{type:rec.mimeType||'video/webm'}),'video/webm');log('INFO','Export complete'+(stopFlag?' (partial)':'')+'; '+chunks.length+' chunks')}progress(stopFlag?'Partial video exported':'Video exported',100);status('Export finished','ok')}catch(e){log('ERROR','Video export failed',e);status('Export failed','bad')}finally{cancelAnimationFrame(raf);exportRequest=null;video.pause();if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}for(let tr of stream?.getTracks()||[])tr.stop();for(let tr of srcStream?.getTracks()||[])tr.stop();video.playbackRate=oldSpeed;exporting=false;stopFlag=false;try{await seek(oldT)}catch(e){}draw();controls()}}
+$('exportVideo').onclick=exportMovie;
+function diagnostics(){return 'GazeTrack 2.3\nBrowser: '+navigator.userAgent+'\nOrigin: '+location.protocol+' secure='+window.isSecureContext+'\nWebGPU: '+Boolean(navigator.gpu)+' / hardware threads: '+navigator.hardwareConcurrency+'\nORT: '+ORT_VERSION+' CDN '+ortBase+'\nVideo: '+clipName+'\nSelected model: '+pickModel().file+'\nGaze backend: '+gazeBackend+' / head detector: '+activeDetector+' / head backend: '+headBackend+'\n'+logs.join('\n')}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(diagnostics());$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy logs',1500)}catch(e){let ta=document.createElement('textarea');ta.value=diagnostics();document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();if(!ok)download('gazetrack2-diagnostics.txt',diagnostics(),'text/plain');else{$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy logs',1500)}}};$('saveLog').onclick=()=>download('gazetrack2-diagnostics.txt',diagnostics(),'text/plain');$('clear').onclick=()=>{logs=[];log('INFO','Diagnostics cleared')};
+initModels();controls();refreshCache();log('INFO','GazeTrack 2.3 started · '+navigator.userAgent+' · '+location.protocol+' · secure context '+window.isSecureContext+' · WebGPU '+Boolean(navigator.gpu));log('INFO','Model sources: PINTO0309 Gazelle DINOv3 release (same-origin Pages assets when hosted); head detector DEIMv2; fallback MediaPipe BlazeFace. Video frames remain local.');
+})();
+</script></body></html>

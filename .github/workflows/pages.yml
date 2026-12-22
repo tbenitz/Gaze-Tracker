@@ -1,0 +1,45 @@
+name: Publish GazeTrack with verified AI models
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'MODEL-NOTICES.html'
+      - 'LICENSES/**'
+      - 'models/manifest.json'
+      - 'scripts/prepare_pages.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gazetrack-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble static site and verify official ONNX weights
+        run: python3 scripts/prepare_pages.py
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
